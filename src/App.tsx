@@ -5,6 +5,8 @@ import { UygulamaCercevesi } from './components/UygulamaCercevesi'
 import { Yukleniyor } from './components/Durumlar'
 import { Yer } from './components/Yer'
 import { Giris, Kurulum } from './pages/Kimlik'
+import Mesajlar from './pages/Mesajlar'
+import Panel from './pages/Panel'
 
 type Acilis = 'yukleniyor' | 'kurulum' | 'giris' | 'hazir'
 
@@ -41,9 +43,9 @@ export default function App() {
       <Route path="/mesaj" element={<Yer baslik="Mesaj bırak" not="Öğrenci mesaj formu (girişsiz)." />} />
       <Route path="/kapi" element={<Yer baslik="Kapı ekranı" />} />
       <Route element={<Koruma />}>
-        <Route index element={<Yer baslik="Panel" />} />
+        <Route index element={<Panel />} />
         <Route path="takvim" element={<Yer baslik="Takvim" />} />
-        <Route path="mesajlar" element={<Yer baslik="Mesajlar" />} />
+        <Route path="mesajlar" element={<Mesajlar />} />
         <Route path="ayarlar" element={<Yer baslik="Ayarlar" />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

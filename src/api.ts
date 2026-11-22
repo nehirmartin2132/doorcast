@@ -40,7 +40,12 @@ const varsayilan = (): Depo => ({
     duyuruSuresi: 7,
   },
   duyurular: [{ id: 'd1', metin: 'Bu hafta ofis saatleri Salı 14:00–16:00', bitis: gunSonra(5) }],
-  takvim: { icalLink: '', sonEsitleme: null, esitlemeDurumu: 'bagli-degil', etkinlikler: [] },
+  takvim: {
+    icalLink: '',
+    sonEsitleme: null,
+    esitlemeDurumu: 'bagli-degil',
+    etkinlikler: [],
+  },
   mesajlar: [
     { id: 'm1', kaynak: 'form', gonderenAdi: 'Ayşe Demir', metin: 'Hocam, bitirme projesi için randevu almak istiyorum.', tarih: dkOnce(25), okundu: false },
     { id: 'm2', kaynak: 'ses', gonderenAdi: '', metin: 'Merhaba hocam, ben Can Yılmaz, ödev teslimi hakkında görüşmek istiyorum.', ceviriDurumu: 'tamam', tarih: dkOnce(180), okundu: true },
