@@ -34,18 +34,20 @@ Yapılanlar:
 - Vite + React 19 + TS + MUI iskeleti, `base: /koguz/doorcast/`
 - Tema: durum renkleri, Sora ve Plus Jakarta Sans, açık tema (`src/theme.ts`)
 - Veri tipleri (`src/types.ts`), tek API katmanı (`src/api.ts`), 4 sn'lik `usePolling` kancası (`src/hooks.ts`)
-- Ortak bileşenler: durum rozeti, kart, boş durum / yükleniyor, uygulama çerçevesi (masaüstünde üst menü, telefonda alt menü)
+- Ortak bileşenler: durum rozeti, boş durum / yükleniyor, uygulama çerçevesi (masaüstünde üst menü, telefonda alt menü), giriş koruması
 - Kurulum ekranı (hesap yokken) ve giriş ekranı (alan bazlı hatalar)
-- Panel: "Kapıda şu an" kartı, elle durum değiştirme (not + bitiş saati), bugünün takvimi, duyurular (ekle / sil), son mesajlar
-- Mesajlar (sadece okuma): haftalık özet, arama, filtre, okundu / okunmadı, silme; mobilde liste ve detay ayrı ekran
+- Panel: "Kapıda şu an" kartı, elle durum değiştirme (not + bitiş saati), duyurular (ekle / sil), son mesajlar
+- Mesajlar (sadece okuma): haftalık özet, arama, filtre, okundu / okunmadı, silme, detay görünümü
+- Ayarlar: hesap bilgileri, durum/takvim ve mesaj tercihleri (sahte veriyle kaydediliyor)
+- Mesaj formu (`/mesaj`, öğrenci, girişsiz) ve kapı ekranı (`/kapi`) — ikisi de temel seviyede, QR ve ses akışı yok
 
 Henüz yapılmayanlar (sıra yaklaşık böyle):
 
-- Takvim sayfası (`/takvim`) ve Ayarlar sayfası (`/ayarlar`)
-- Mesaj formu (`/mesaj`, öğrenci, girişsiz)
+- Takvim sayfası (`/takvim`): şu an sadece "bağlı değil" iskeleti var, gerçek Google Takvim eşitlemesi yok
+- Panel'de "bugünün takvimi" kartı
 - PHP backend: atomik yazma + flock, kurulum, giriş (oturum, rate limit), durum, duyurular, mesajlar, ayarlar, Pi uçları (API anahtarlı)
 - `src/api.ts` içindeki sahte veriyi `fetch('/koguz/doorcast/api/...')` ile değiştirmek
-- Kapı ekranı (`/kapi`) ve Pi servisiyle arayüz sözleşmesi
+- Kapı ekranında gerçek QR kodu ve sesli mesaj akışı, Pi servisiyle arayüz sözleşmesi
 - PWA (sadece hoca paneli)
 
 Sayfalar:
