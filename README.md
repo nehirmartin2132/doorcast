@@ -40,13 +40,16 @@ Yapılanlar:
 - Mesajlar (sadece okuma): haftalık özet, arama, filtre, okundu / okunmadı, silme, detay görünümü
 - Ayarlar: hesap bilgileri, durum/takvim ve mesaj tercihleri (sahte veriyle kaydediliyor)
 - Mesaj formu (`/mesaj`, öğrenci, girişsiz) ve kapı ekranı (`/kapi`) — ikisi de temel seviyede, QR ve ses akışı yok
+- **PHP backend (`php/`)**: atomik yazma + flock (`php/lib/dosya.php`), kurulum/giriş/çıkış (oturum, IP başına hız sınırı),
+  durum, duyurular (süresi dolanlar otomatik silinir), mesajlar (girişsiz gönderme + hoca listeleme/okundu/silme,
+  KVKK saklama süresi), ayarlar, takvim (hoca-only), Pi uçları (`php/pi/`, `X-Api-Key` ile korunan durum-bildir /
+  takvim-önizleme / sesli mesaj). Elle seçilen durum, bitiş saatine kadar takvimin önüne geçiyor. Uçtan uca curl ile test edildi.
 
 Henüz yapılmayanlar (sıra yaklaşık böyle):
 
 - Takvim sayfası (`/takvim`): şu an sadece "bağlı değil" iskeleti var, gerçek Google Takvim eşitlemesi yok
 - Panel'de "bugünün takvimi" kartı
-- PHP backend: atomik yazma + flock, kurulum, giriş (oturum, rate limit), durum, duyurular, mesajlar, ayarlar, Pi uçları (API anahtarlı)
-- `src/api.ts` içindeki sahte veriyi `fetch('/koguz/doorcast/api/...')` ile değiştirmek
+- `src/api.ts` içindeki sahte veriyi gerçek `fetch('/koguz/doorcast/api/...')` çağrılarıyla değiştirmek (backend hazır, bağlanmadı)
 - Kapı ekranında gerçek QR kodu ve sesli mesaj akışı, Pi servisiyle arayüz sözleşmesi
 - PWA (sadece hoca paneli)
 
