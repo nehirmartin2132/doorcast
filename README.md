@@ -26,8 +26,7 @@ Gerçek zamanlı dinleme yerine polling var (panel ve kapı ekranı 3–5 sn'de 
 
 ## Şu an ne var (22 Kasım 2026)
 
-Çalışan kısım yalnızca ön yüz. Backend (PHP) henüz yazılmadı; ekranlar `src/api.ts` içindeki
-sahte veriyle (tarayıcının localStorage'ı) çalışıyor.
+Ön yüz ve PHP backend ikisi de var, `src/api.ts` üzerinden birbirine bağlı.
 
 Yapılanlar:
 
@@ -44,12 +43,13 @@ Yapılanlar:
   durum, duyurular (süresi dolanlar otomatik silinir), mesajlar (girişsiz gönderme + hoca listeleme/okundu/silme,
   KVKK saklama süresi), ayarlar, takvim (hoca-only), Pi uçları (`php/pi/`, `X-Api-Key` ile korunan durum-bildir /
   takvim-önizleme / sesli mesaj). Elle seçilen durum, bitiş saatine kadar takvimin önüne geçiyor. Uçtan uca curl ile test edildi.
+- `src/api.ts` artık gerçek backend'e bağlı (`fetch('/koguz/doorcast/api/...')`), sahte localStorage verisi kaldırıldı.
+  Vite dev proxy üzerinden (çerez/oturum dahil) uçtan uca test edildi.
 
 Henüz yapılmayanlar (sıra yaklaşık böyle):
 
 - Takvim sayfası (`/takvim`): şu an sadece "bağlı değil" iskeleti var, gerçek Google Takvim eşitlemesi yok
 - Panel'de "bugünün takvimi" kartı
-- `src/api.ts` içindeki sahte veriyi gerçek `fetch('/koguz/doorcast/api/...')` çağrılarıyla değiştirmek (backend hazır, bağlanmadı)
 - Kapı ekranında gerçek QR kodu ve sesli mesaj akışı, Pi servisiyle arayüz sözleşmesi
 - PWA (sadece hoca paneli)
 
@@ -83,8 +83,15 @@ Tarayıcıda şu adresi aç (sonundaki `/koguz/doorcast/` önemli):
 http://localhost:5173/koguz/doorcast/
 ```
 
-İlk açılışta kurulum ekranı gelir. Sahte veri tarayıcıda tutulur, sıfırlamak için tarayıcı konsolunda
-`localStorage.clear()` çalıştır.
+Ayrı bir cmd penceresinde PHP backend'i de çalıştır (PHP 7.4+ gerekir):
+
+```
+php -S localhost:8000 -t php
+```
+
+Vite, `/koguz/doorcast/api` isteklerini otomatik olarak bu adrese yönlendirir (`vite.config.ts`).
+İlk açılışta kurulum ekranı gelir. Veri `doorcast-data/` klasöründe JSON dosyaları olarak tutulur
+(repo kökünde, `php/` klasörünün dışında, `.gitignore`'da); sıfırlamak için bu klasörü sil.
 
 Diğer komutlar:
 
@@ -92,9 +99,6 @@ Diğer komutlar:
 npm run build
 npm run lint
 ```
-
-PHP backend yazılınca ayrı bir cmd penceresinde `php -S localhost:8000 -t php` çalışacak; Vite,
-`/koguz/doorcast/api` isteklerini otomatik olarak oraya yönlendirir (`vite.config.ts`).
 
 ## Git akışı (cmd)
 
@@ -115,14 +119,23 @@ Sonra GitHub'dan `dal-adi` → `main` için PR aç.
 
 ```
 src/
-├── api.ts             backend ile konuşan TEK katman (şimdilik sahte veri)
+├── api.ts             backend ile konuşan TEK katman
 ├── types.ts           veri modeli
-├── theme.ts            renkler, fontlar, durum renkleri
-├── format.ts           saat ve tarih yardımcıları
-├── hooks.ts            usePolling
-├── App.tsx             yollar, giriş koruması
+├── theme.ts           renkler, fontlar, durum renkleri
+├── format.ts          saat ve tarih yardımcıları
+├── hooks.ts           usePolling
+├── App.tsx            yollar, giriş koruması
 ├── components/        ortak bileşenler
-└── pages/              Kimlik (kurulum + giriş), Panel, Mesajlar
+└── pages/             Kimlik (kurulum + giriş), Panel, Mesajlar, ...
+
+php/
+├── config.php         veri dizini, Pi API anahtarı, varsayılanlar
+├── lib/               atomik dosya yazma, oturum, hız sınırlama, JSON yanıt yardımcıları
+├── kurulum.php, giris.php, cikis.php, oturum-durumu.php
+├── durum.php, duyurular.php, mesajlar.php, ayarlar.php, takvim.php
+└── pi/                X-Api-Key ile korunan Pi uçları (durum-bildir, takvim-onizleme, mesaj-ses)
+
+doorcast-data/          JSON verisi (gitignore'da, php/'nin dışında — web'den erişilemez)
 ```
 
 Sunucudaki hedef yapı (hoca halledecek):
