@@ -26,8 +26,8 @@ export function Kurulum() {
     try {
       await kurulumYap(eposta, sifre)
       yonlendir('/')
-    } catch {
-      setHata('Kurulum sırasında bir sorun oluştu')
+    } catch (e) {
+      setHata(e instanceof Error ? e.message : 'Kurulum sırasında bir sorun oluştu')
     } finally {
       setGonderiliyor(false)
     }

@@ -24,6 +24,8 @@ export function MesajFormu() {
     try {
       await mesajGonder(ad.trim(), metin.trim())
       setGonderildi(true)
+    } catch (e) {
+      setHata(e instanceof Error ? e.message : 'Mesaj gönderilemedi')
     } finally {
       setGonderiliyor(false)
     }
