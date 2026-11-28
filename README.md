@@ -128,6 +128,8 @@ dosyası `config.local.example.php`'den kopyalanıp doldurulur. Bu dosya repoya 
   (`DOORCAST_PI_ANAHTARI`, `DOORCAST_VERI_DIZINI`).
 - HTTPS'te oturum çerezi otomatik `Secure` olur.
 
+Pi uçları ve WebSocket olay biçimi için ayrıntılı sözleşme: [`docs/pi-sozlesmesi.md`](docs/pi-sozlesmesi.md).
+
 Pi uçları (`php/pi/`): `durum-bildir.php`, `takvim-link.php` (hocanın iCal adresini okur),
 `takvim-onizleme.php` (etkinlikleri yazar; çekemediyse `{"hata": true}`), `mesaj-ses.php`
 (mesaj kimliğini Pi üretir; aynı kimlikle tekrar gönderim kopya oluşturmaz, kaydı günceller).
