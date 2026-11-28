@@ -17,6 +17,7 @@ import {
 } from '@mui/material'
 import { useState } from 'react'
 import { durumGetir, durumGuncelle, mesajlarGetir } from '../api'
+import { BugunTakvimKarti } from '../components/BugunTakvimKarti'
 import { DuyuruKarti } from '../components/DuyuruKarti'
 import { DurumRozeti } from '../components/DurumRozeti'
 import { BosDurum, Yukleniyor } from '../components/Durumlar'
@@ -78,6 +79,8 @@ export function Panel() {
           )}
         </CardContent>
       </Card>
+
+      <BugunTakvimKarti />
 
       <DuyuruKarti />
 
