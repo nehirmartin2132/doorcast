@@ -1,0 +1,9 @@
+# lib/ ve config.php doğrudan tarayıcıdan çağrılmamalı, sadece diğer
+# PHP dosyaları tarafından require edilmeli.
+<FilesMatch "^config\.php$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_alias.c>
+    RedirectMatch 403 ^/koguz/doorcast/api/lib/
+</IfModule>
