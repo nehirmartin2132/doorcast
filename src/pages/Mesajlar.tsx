@@ -25,7 +25,7 @@ import { goreceliZaman } from '../format'
 import { usePolling } from '../hooks'
 import type { Mesaj } from '../types'
 
-type Filtre = 'hepsi' | 'okunmamis'
+type Filtre = 'hepsi' | 'okunmamis' | 'ses' | 'form'
 
 export function Mesajlar() {
   const { veri: mesajlar, yukleniyor, yenile } = usePolling(mesajlarGetir)
@@ -34,16 +34,22 @@ export function Mesajlar() {
   const [seciliMesaj, setSeciliMesaj] = useState<Mesaj | null>(null)
 
   const haftalikOzet = useMemo(() => {
-    if (!mesajlar) return { toplam: 0, okunmamis: 0 }
+    if (!mesajlar) return { toplam: 0, okunmamis: 0, sesli: 0, yazili: 0 }
     const birHaftaOnce = Date.now() - 7 * 24 * 3600_000
     const buHafta = mesajlar.filter((m) => new Date(m.tarih).getTime() > birHaftaOnce)
-    return { toplam: buHafta.length, okunmamis: buHafta.filter((m) => !m.okundu).length }
+    return {
+      toplam: buHafta.length,
+      okunmamis: buHafta.filter((m) => !m.okundu).length,
+      sesli: buHafta.filter((m) => m.kaynak === 'ses').length,
+      yazili: buHafta.filter((m) => m.kaynak === 'form').length,
+    }
   }, [mesajlar])
 
   const filtrelenmis = useMemo(() => {
     if (!mesajlar) return []
     return mesajlar
       .filter((m) => (filtre === 'okunmamis' ? !m.okundu : true))
+      .filter((m) => (filtre === 'ses' || filtre === 'form' ? m.kaynak === filtre : true))
       .filter((m) => `${m.gonderenAdi} ${m.metin}`.toLowerCase().includes(arama.toLowerCase()))
   }, [mesajlar, filtre, arama])
 
@@ -69,19 +75,20 @@ export function Mesajlar() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Paper variant="outlined" sx={{ p: 2, display: 'flex', gap: 3 }}>
-        <Box>
-          <Typography variant="overline" color="text.secondary">
-            Bu hafta
-          </Typography>
-          <Typography variant="h5">{haftalikOzet.toplam}</Typography>
-        </Box>
-        <Box>
-          <Typography variant="overline" color="text.secondary">
-            Okunmamış
-          </Typography>
-          <Typography variant="h5">{haftalikOzet.okunmamis}</Typography>
-        </Box>
+      <Paper variant="outlined" sx={{ p: 2, display: 'flex', gap: { xs: 2, sm: 4 }, flexWrap: 'wrap' }}>
+        {[
+          ['Bu hafta', haftalikOzet.toplam],
+          ['Okunmamış', haftalikOzet.okunmamis],
+          ['Sesli', haftalikOzet.sesli],
+          ['Yazılı', haftalikOzet.yazili],
+        ].map(([etiket, sayi]) => (
+          <Box key={etiket}>
+            <Typography variant="overline" color="text.secondary">
+              {etiket}
+            </Typography>
+            <Typography variant="h5">{sayi}</Typography>
+          </Box>
+        ))}
       </Paper>
 
       <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
@@ -93,16 +100,22 @@ export function Mesajlar() {
           sx={{ flexGrow: 1, minWidth: 200 }}
           slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> } }}
         />
-        <ToggleButtonGroup value={filtre} exclusive onChange={(_, v) => v && setFiltre(v)} size="small">
+        <ToggleButtonGroup
+          value={filtre}
+          exclusive
+          onChange={(_, v) => v && setFiltre(v)}
+          size="small"
+          sx={{ width: { xs: '100%', sm: 'auto' }, '& .MuiToggleButton-root': { flex: { xs: 1, sm: 'none' }, px: { xs: 1, sm: 2 } } }}
+        >
           <ToggleButton value="hepsi">Hepsi</ToggleButton>
           <ToggleButton value="okunmamis">Okunmamış</ToggleButton>
+          <ToggleButton value="ses">Sesli</ToggleButton>
+          <ToggleButton value="form">Yazılı</ToggleButton>
         </ToggleButtonGroup>
       </Box>
 
       {yukleniyor ? (
         <Yukleniyor />
-      ) : filtrelenmis.length === 0 ? (
-        <BosDurum baslik="Mesaj bulunamadı" />
       ) : seciliMesaj ? (
         <Paper variant="outlined" sx={{ p: 3 }}>
           <Button onClick={() => setSeciliMesaj(null)}>&larr; Listeye dön</Button>
@@ -120,6 +133,8 @@ export function Mesajlar() {
             </IconButton>
           </Box>
         </Paper>
+      ) : filtrelenmis.length === 0 ? (
+        <BosDurum baslik="Mesaj bulunamadı" />
       ) : (
         <List sx={{ bgcolor: 'background.paper', borderRadius: 2, border: 1, borderColor: 'divider' }}>
           {filtrelenmis.map((m) => (
