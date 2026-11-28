@@ -269,9 +269,9 @@ export const sahteApi: ApiSurumu = {
 
   // ---- Mesajlar ----
   mesajlarGetir: async () => bekle([...depo().mesajlar].sort((a, b) => b.tarih.localeCompare(a.tarih))),
-  mesajOkunduIsaretle: async (id) => {
+  mesajOkunduIsaretle: async (id, okundu = true) => {
     const d = depo()
-    d.mesajlar = d.mesajlar.map((m) => (m.id === id ? { ...m, okundu: true } : m))
+    d.mesajlar = d.mesajlar.map((m) => (m.id === id ? { ...m, okundu } : m))
     yaz(d)
     await bekle(null)
   },

@@ -1,6 +1,6 @@
-# lib/ ve config.php doğrudan tarayıcıdan çağrılmamalı, sadece diğer
-# PHP dosyaları tarafından require edilmeli.
-<FilesMatch "^config\.php$">
+# config dosyaları doğrudan tarayıcıdan çağrılmamalı, sadece diğer PHP dosyaları
+# tarafından require edilmeli.
+<FilesMatch "^config(\.local(\.example)?)?\.php$">
     Require all denied
 </FilesMatch>
 
