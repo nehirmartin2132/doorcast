@@ -1,0 +1,27 @@
+# YER TUTUCU (Zehra'nın Python servisi için örnek systemd birimi). Yolları ve dosya adlarını
+# kendi düzenine göre değiştir.
+#
+# Kurulum:
+#   sudo cp doorcast-pi.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now doorcast-pi.service
+#   journalctl -u doorcast-pi -f        (günlüğü izlemek için)
+#
+# Gizli API anahtarı pi.env dosyasında durur (repoya GİRMEZ), dosya izni: chmod 600 pi.env
+#   DOORCAST_API_ANAHTARI=...
+[Unit]
+Description=doorCast Pi servisi (buton, ses kaydı, çeviri, takvim, WebSocket)
+After=network-online.target sound.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/doorcast-pi
+EnvironmentFile=/home/pi/doorcast-pi/pi.env
+ExecStart=/usr/bin/python3 /home/pi/doorcast-pi/main.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

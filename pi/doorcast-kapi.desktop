@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=doorCast kapı ekranı
+Comment=Chromium'u kiosk modunda açar
+Exec=/home/pi/doorcast/pi/kiosk.sh
+X-GNOME-Autostart-enabled=true

@@ -29,3 +29,9 @@ dist-ssr
 
 # Sunucuya özel PHP ayarları (veri klasörü, Pi anahtarı)
 /php/config.local.php
+
+# npm run yayin çıktısı (homes'a yüklenecek klasör)
+/yayin/
+
+# Pi kiosk ayarları (pi/kiosk.conf.example kopyası)
+/pi/kiosk.conf

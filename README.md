@@ -128,6 +128,12 @@ dosyası `config.local.example.php`'den kopyalanıp doldurulur. Bu dosya repoya 
   (`DOORCAST_PI_ANAHTARI`, `DOORCAST_VERI_DIZINI`).
 - HTTPS'te oturum çerezi otomatik `Secure` olur.
 
+Yayın klasörünü hazırlamak için `npm run yayin` (derler, `yayin/public_html/doorcast/` altında
+sunucuya yüklenecek düzeni oluşturur ve yükleme adımlarını yazar). Pi'deki kapı ekranı için
+`pi/` klasörü: `kiosk.sh` (Chromium'u kiosk modunda açar, ağ gelene kadar `baglaniyor.html` ile
+bekler, her gece yeniler), `kiosk.conf.example`, `doorcast-kapi.desktop` (otomatik başlatma) ve
+Pi servisi için örnek `doorcast-pi.service`. Pi'de gerçek denemesi henüz yapılmadı.
+
 Pi uçları ve WebSocket olay biçimi için ayrıntılı sözleşme: [`docs/pi-sozlesmesi.md`](docs/pi-sozlesmesi.md).
 
 Pi uçları (`php/pi/`): `durum-bildir.php`, `takvim-link.php` (hocanın iCal adresini okur),
