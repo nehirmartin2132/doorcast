@@ -42,7 +42,7 @@ export interface ApiSurumu {
 
   // Mesajlar
   mesajlarGetir(): Promise<Mesaj[]>
-  mesajOkunduIsaretle(id: string): Promise<void>
+  mesajOkunduIsaretle(id: string, okundu?: boolean): Promise<void>
   mesajSil(id: string): Promise<void>
   mesajGonder(gonderenAdi: string, metin: string): Promise<void>
 
