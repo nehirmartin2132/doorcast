@@ -55,6 +55,12 @@ export function Mesajlar() {
     }
   }
 
+  async function okunmadiYap(id: string) {
+    await mesajOkunduIsaretle(id, false)
+    setSeciliMesaj(null)
+    await yenile()
+  }
+
   async function sil(id: string) {
     await mesajSil(id)
     if (seciliMesaj?.id === id) setSeciliMesaj(null)
@@ -107,8 +113,9 @@ export function Mesajlar() {
             {goreceliZaman(seciliMesaj.tarih)}
           </Typography>
           <Typography variant="body1">{seciliMesaj.metin}</Typography>
-          <Box sx={{ mt: 2 }}>
-            <IconButton onClick={() => sil(seciliMesaj.id)}>
+          <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Button onClick={() => okunmadiYap(seciliMesaj.id)}>Okunmadı yap</Button>
+            <IconButton aria-label="Sil" onClick={() => sil(seciliMesaj.id)}>
               <DeleteOutlineIcon />
             </IconButton>
           </Box>

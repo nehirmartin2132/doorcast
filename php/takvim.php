@@ -17,10 +17,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     hoca_girisini_dogrula();
     $govde = istek_govdesi();
-    $veri = json_oku($dosya, $varsayilan);
-    $veri['icalLink'] = (string) ($govde['icalLink'] ?? $veri['icalLink']);
-    $veri['esitlemeDurumu'] = $veri['icalLink'] !== '' ? 'baglaniyor' : 'baglanmadi';
-    json_yaz($dosya, $veri);
+    $yeniLink = is_string($govde['icalLink'] ?? null) ? trim($govde['icalLink']) : null;
+    if ($yeniLink === null || strlen($yeniLink) > 600) {
+        hata_gonder('Geçersiz takvim adresi', 422);
+    }
+    if ($yeniLink !== '' && !preg_match('#^https://[^\s]+$#i', $yeniLink)) {
+        hata_gonder('Adres https:// ile başlamalı', 422);
+    }
+
+    $kilit = kilit_al('takvim');
+    try {
+        $veri = json_oku($dosya, $varsayilan);
+        if (($veri['icalLink'] ?? '') !== $yeniLink) {
+            // Link değişti: eski etkinlikler geçersiz, Pi yenisini çekince doldurur
+            $veri['etkinlikler'] = [];
+            unset($veri['sonEsitleme']);
+        }
+        $veri['icalLink'] = $yeniLink;
+        $veri['esitlemeDurumu'] = $yeniLink !== '' ? 'baglaniyor' : 'baglanmadi';
+        json_yaz($dosya, $veri);
+    } finally {
+        kilit_birak($kilit);
+    }
     json_gonder($veri);
 }
 

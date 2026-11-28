@@ -10,14 +10,24 @@ function json_gonder($veri, int $kod = 200): void
     exit;
 }
 
-function hata_gonder(string $mesaj, int $kod = 400): void
+function hata_gonder(string $mesaj, int $kod = 400, array $ek = []): void
 {
-    json_gonder(['hata' => $mesaj], $kod);
+    json_gonder(array_merge(['hata' => $mesaj], $ek), $kod);
 }
+
+// Beklenmeyen hatada ayrıntı sızdırmadan JSON döner
+set_exception_handler(function (Throwable $e): void {
+    error_log('doorCast: ' . $e->getMessage());
+    if (!headers_sent()) {
+        http_response_code(500);
+    }
+    echo json_encode(['hata' => 'Sunucu hatası'], JSON_UNESCAPED_UNICODE);
+});
 
 function istek_govdesi(): array
 {
-    $ham = file_get_contents('php://input');
-    $veri = json_decode($ham, true);
+    // Gövde 200 KB'ı geçemez
+    $ham = file_get_contents('php://input', false, null, 0, 200000);
+    $veri = json_decode($ham === false ? '' : $ham, true);
     return is_array($veri) ? $veri : [];
 }

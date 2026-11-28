@@ -113,9 +113,24 @@ gibi davranır ("bağlantı koptu" bandı), `?sahte=bagli` geri getirir. Gerçek
 `src/kapi/kanal.ts` içinde, Zehra ile netleştirilecek.
 
 `src/api.ts` iki sürümü seçer: `apiSahte.ts` (sahte) ve `apiGercek.ts` (PHP). Ekranlar yalnızca
-`api.ts`'i bilir. PHP'de henüz ucu olmayan işlevler `apiGercek.ts` içinde `TODO(PHP)` ile işaretli:
-`sifre-degistir.php` (şifre değiştirme), duyuru düzenleme ucu ve `oturum-durumu.php`'nin e-postayı
-döndürmesi.
+`api.ts`'i bilir. Her iki sürüm de aynı işlevleri sunar (şifre değiştirme, duyuru düzenleme dahil).
+
+### Sunucu kurulumu (homes)
+
+PHP sunucuya yüklenirken (`php/` klasörü → `public_html/doorcast/api/`) `php/config.local.php`
+dosyası `config.local.example.php`'den kopyalanıp doldurulur. Bu dosya repoya girmez:
+
+- `VERI_DIZINI`: veri klasörü, **`public_html` dışında** olmalı (örn. `/home/koguz/doorcast-data`).
+  Web kökünün içindeyse PHP hiçbir isteği çalıştırmaz ve hata verir.
+- `PI_API_ANAHTARI`: Pi servisinin `X-Api-Key` başlığında göndereceği uzun, rastgele anahtar.
+  Varsayılan anahtar yoktur; tanımlı değilse Pi uçları kapalı kalır (yalnızca `php -S` ile yerel
+  geliştirmede `gelistirme-anahtari` geçerlidir). Anahtar ortam değişkeninden de verilebilir
+  (`DOORCAST_PI_ANAHTARI`, `DOORCAST_VERI_DIZINI`).
+- HTTPS'te oturum çerezi otomatik `Secure` olur.
+
+Pi uçları (`php/pi/`): `durum-bildir.php`, `takvim-link.php` (hocanın iCal adresini okur),
+`takvim-onizleme.php` (etkinlikleri yazar; çekemediyse `{"hata": true}`), `mesaj-ses.php`
+(mesaj kimliğini Pi üretir; aynı kimlikle tekrar gönderim kopya oluşturmaz, kaydı günceller).
 
 ### PWA (ana ekrana ekleme)
 
