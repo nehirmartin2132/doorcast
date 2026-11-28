@@ -10,14 +10,17 @@ import {
   BottomNavigationAction,
   Box,
   Button,
+  Chip,
   Container,
   Paper,
   Toolbar,
   Typography,
 } from '@mui/material'
-import { type ReactNode } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { cikisYap } from '../api'
+import { cikisYap, SAHTE_MOD } from '../api'
+import { pwaEtkinlestir } from '../pwa'
+import { MesajBildirimi } from './MesajBildirimi'
 
 const SEKMELER = [
   { yol: '/', etiket: 'Panel', ikon: <AnnouncementOutlinedIcon /> },
@@ -29,6 +32,8 @@ const SEKMELER = [
 export function UygulamaCercevesi({ children }: { children: ReactNode }) {
   const konum = useLocation()
   const yonlendir = useNavigate()
+  useEffect(() => pwaEtkinlestir(), [])
+
   const aktifYol = SEKMELER.find((s) => s.yol === konum.pathname)?.yol ?? false
 
   async function cikis() {
@@ -38,6 +43,7 @@ export function UygulamaCercevesi({ children }: { children: ReactNode }) {
 
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <MesajBildirimi />
       <AppBar
         position="static"
         color="transparent"
@@ -61,6 +67,7 @@ export function UygulamaCercevesi({ children }: { children: ReactNode }) {
               </Button>
             ))}
           </Box>
+          {SAHTE_MOD && <Chip label="Sahte veri" size="small" variant="outlined" title="PHP'ye bağlı değil, veri tarayıcıda tutuluyor" />}
           <Button onClick={cikis} startIcon={<LogoutOutlinedIcon />} color="inherit">
             Çıkış yap
           </Button>
