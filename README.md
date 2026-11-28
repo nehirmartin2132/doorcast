@@ -115,6 +115,15 @@ gibi davranır ("bağlantı koptu" bandı), `?sahte=bagli` geri getirir. Gerçek
 `src/api.ts` iki sürümü seçer: `apiSahte.ts` (sahte) ve `apiGercek.ts` (PHP). Ekranlar yalnızca
 `api.ts`'i bilir. Her iki sürüm de aynı işlevleri sunar (şifre değiştirme, duyuru düzenleme dahil).
 
+### Yoklama süresi
+
+Ekranlar veriyi sunucudan düzenli sorar (polling). Hoca 1–5 dakikanın yeterli olduğunu söylediği için
+varsayılan **60 sn** (`src/yoklama.ts`). Değiştirmek için `.env.production` içine `VITE_YOKLAMA_SN=300`
+(5 dakika) yazılır; geliştirirken hızlı görmek için `set VITE_YOKLAMA_SN=4 && npm run dev`.
+Kendi yaptığın değişiklik (durum, duyuru, mesaj, ayar) hemen görünür, sekmeye dönünce de hemen yenilenir;
+bekleme yalnızca başkasının değişikliği içindir (örn. panelden seçilen durumun kapıda görünmesi ≤ 60 sn).
+Kapı ekranının kayıt ekranları (Pi olayları) yoklamayla değil WebSocket'le geldiği için anında görünür.
+
 ### Sunucu kurulumu (homes)
 
 PHP sunucuya yüklenirken (`php/` klasörü → `public_html/doorcast/api/`) `php/config.local.php`

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import { YOKLAMA_MS } from './yoklama'
 
 // PHP backend'de gerçek zamanlı dinleme yok, bu yüzden periyodik olarak sorup
 // (polling) state'i güncel tutuyoruz.
 //   veri        : son başarılı cevap
 //   ardisikHata : üst üste kaç sorgu başarısız oldu (0 = bağlantı iyi)
 //   sonBasari   : son başarılı cevabın zamanı (ms), henüz yoksa null
-export function usePolling<T>(sorgula: () => Promise<T>, aralikMs = 4000) {
+export function usePolling<T>(sorgula: () => Promise<T>, aralikMs = YOKLAMA_MS) {
   const [veri, setVeri] = useState<T | null>(null)
   const [yukleniyor, setYukleniyor] = useState(true)
   const [ardisikHata, setArdisikHata] = useState(0)
@@ -36,11 +37,20 @@ export function usePolling<T>(sorgula: () => Promise<T>, aralikMs = 4000) {
       }
     }
 
+    // Sekme tekrar görünür olunca ya da ağ geri gelince hemen sor (uzun aralıkta bekletme)
+    const gorunurOlunca = () => {
+      if (document.visibilityState === 'visible') void calistir()
+    }
+
     calistir()
     const zamanlayici = setInterval(calistir, aralikMs)
+    document.addEventListener('visibilitychange', gorunurOlunca)
+    window.addEventListener('online', calistir)
     return () => {
       iptal = true
       clearInterval(zamanlayici)
+      document.removeEventListener('visibilitychange', gorunurOlunca)
+      window.removeEventListener('online', calistir)
     }
   }, [aralikMs])
 
