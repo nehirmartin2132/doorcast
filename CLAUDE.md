@@ -1,5 +1,5 @@
 # doorCast — PROJE BAĞLAMI
-Son güncelleme: 22 Kasım 2026
+Son güncelleme: 28 Kasım 2026
 
 Bu dosya, doorCast projesinin şu ana kadar verilmiş tüm kararlarını özetler.
 
@@ -36,7 +36,7 @@ KVKK nedeniyle hiçbir kişisel veri yurt dışı sunucuda tutulamaz; standart s
 - Backend    : PHP
 - Veri       : Dosyalar (JSON), veritabanı yok
 - Kapı ekranı: Raspberry Pi 4, Chromium kiosk modu
-- Pi servisi : Python (ses kaydı, çeviri, takvim, çevrimdışı kuyruk)
+- Pi servisi : Python (ses kaydı, çeviri, takvim, çevrimdışı kuyruk). Pi ile web arasındaki arayüz sözleşmesi: docs/pi-sozlesmesi.md
 - Ses çevirisi: whisper.cpp (whisper-server). Okul sunucusunda mı Pi'de mi çalışacağı hocayla netleşecek. Bulut API (OpenAI API vb.) YOK.
 
 Sunucu tarafı entegrasyonu (homes'a yükleme, izinler, Whisper sunucusu) hoca tarafından halledilecek. Hoca "normal web sitesini yapmaya başlayın, entegrasyon sonra" dedi.
@@ -114,7 +114,7 @@ Ayarlar (üç grup):
 
 Mesaj formu: ad (2–80 karakter) + mesaj (1–1000 karakter). E-posta yok.
 Gönderildi ekranı: "Mesajınız iletildi. Gerekirse hocanız sizinle iletişime geçecek." Durumları: boş, hatalı, gönderildi, mesaj alma kapalı.
-(Açık öneri: isteğe bağlı "öğrenci no / okul e-postası" alanı — karar yok.)
+(Karar, 28 Kasım 2026: formda "öğrenci no / okul e-postası" alanı OLMAYACAK.)
 Form ve kapıda KVKK notu: "Sesiniz yazıya çevrildikten sonra silinir, mesajınız X gün sonra silinir."
 
 Hoca paneli mobil uyumlu (telefonda alt menü) ve PWA (HTTPS gerekir).
@@ -147,6 +147,8 @@ QR'ı kapı ekranı JS kütüphanesiyle (qrcode) kendisi çizer → /mesaj. Kay�
   - Diğer meşgul etkinlikler → Meşgul
   - Tüm gün / "müsait" işaretli → yok sayılır
 - ÖNCELİK KURALI PHP'DE: Hocanın elle seçtiği durum bitiş saatine kadar takvimin önüne geçer; Pi bunu ezemez. Otomatik durum Ayarlar'dan kapatılabilir.
+- Bitiş saati girilmeden seçilen elle durum, hoca değiştirene kadar süresizdir (karar, 28 Kasım 2026). Elle durumun süresi dolunca PHP, Pi'nin son bildirdiği takvim durumuna, yoksa "Müsait"e döner.
+- Şu an yok sayılmayan hiçbir etkinlik yoksa Pi "Müsait" bildirir (karar, 28 Kasım 2026).
 - Etkinlik başlıkları kapıda asla görünmez.
 
 ## 6. SESLİ MESAJ AKIŞI
@@ -190,11 +192,16 @@ Form: IP başına rate limit + uzunluk kontrolleri.
 ## 10. AÇIK KONULAR
 - Whisper nerede çalışacak (okul sunucusu mu, Pi mi)? Hoca halledecek.
 - homes: PHP sürümü, veri klasörüne yazma izni, dosya yükleme yolu (SFTP), HTTPS, .htaccess/mod_rewrite desteği. Hoca halledecek.
-- Formda isteğe bağlı öğrenci no / okul e-postası alanı eklensin mi?
-- Mesaj saklama süresi kaç gün?
-- Hocanın iCal gizli adresi açık mı, etkinlik adlandırması nasıl?
-- Ekran yönü (şu an dikey varsayıldı).
+- Hocanın iCal gizli adresi açık mı, etkinlik adlandırması ("Ders", "Ofis saati") nasıl?
+- Kayıt butonu nasıl çalışacak (bir kez bas → başlar, tekrar bas → biter; ya da basılı tutma)? Pi/donanım ekibi ile karar verilecek; kapı ekranını etkilemez. Öneri: bas-bitir, en fazla 60 sn.
+- Pi servisi ile WebSocket adresi/portu (şimdilik ws://localhost:8765) ve Chromium'un yerel ağ izni (Pi'de denenecek).
 - Tasarım dokümanı ve proposal Firebase'den bahsediyor; final raporda mimari değişiklik KVKK gerekçesiyle anlatılacak.
+
+Karar verilenler (28 Kasım 2026):
+- Formda öğrenci no / okul e-postası alanı yok.
+- Mesaj saklama süresi varsayılan 14 gün (hoca Ayarlar'dan 1–365 gün arasında değiştirebilir).
+- Ekran yönü dikey.
+- Bitişsiz elle durum süresizdir; etkinlik yokken Pi "Müsait" bildirir (bkz. §5).
 
 ## 11. BAŞLAMA SIRASI (ÖNERİLEN)
 1. Proje iskeleti: Vite + React + TS + MUI, tema (renkler, fontlar), yönlendirmeler (react-router, base /koguz/doorcast/).
@@ -202,4 +209,6 @@ Form: IP başına rate limit + uzunluk kontrolleri.
 3. Ortak bileşenler: durum rozeti, kartlar, üst bar, mobil alt menü.
 4. PHP backend: dosya yardımcıları (atomik yazma, flock), kurulum + giriş, durum, duyurular, mesajlar, ayarlar, Pi uçları (API anahtarlı).
 5. Ekranlar: Nehir ve Birsu arasında paylaşılır.
-6. Kapı ekranı (/kapi) ve Pi servisiyle arayüz sözleşmesi (Zehra ile).
+6. Kapı ekranı (/kapi) ve Pi servisiyle arayüz sözleşmesi (Zehra ile): docs/pi-sozlesmesi.md.
+
+(Durum, 28 Kasım 2026: 1–4 ve kapı ekranı tamam; Pi servisi, homes'a yükleme ve uçtan uca test kaldı.)
