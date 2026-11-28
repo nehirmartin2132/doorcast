@@ -106,6 +106,12 @@ set VITE_SAHTE_API=0 && npm run dev
 Sahte mod için adres çubuğuna kısayol eklenebilir: `?sahte=sifirla` (tüm sahte veriyi sil, kurulum
 ekranı açılır) ya da `?sahte=hesap` (hesabı hazır kur: `hoca@ieu.edu.tr` / `sifre123`).
 
+Kapı ekranını (`/kapi`, dikey) sahte modda denemek için: klavyede `K` = kayıt başladı, `B` = kayıt bitti,
+`H` = kayıt hatası (Pi servisinin yerel kanalı yerine geçer). `?sahte=kopuk` sunucuya ulaşılamıyormuş
+gibi davranır ("bağlantı koptu" bandı), `?sahte=bagli` geri getirir. Gerçek modda ekran Pi servisine
+`ws://localhost:8765` adresinden bağlanır (değiştirmek için `VITE_PI_WS`); olay sözleşmesi
+`src/kapi/kanal.ts` içinde, Zehra ile netleştirilecek.
+
 `src/api.ts` iki sürümü seçer: `apiSahte.ts` (sahte) ve `apiGercek.ts` (PHP). Ekranlar yalnızca
 `api.ts`'i bilir. PHP'de henüz ucu olmayan işlevler `apiGercek.ts` içinde `TODO(PHP)` ile işaretli:
 `sifre-degistir.php` (şifre değiştirme), duyuru düzenleme ucu ve `oturum-durumu.php`'nin e-postayı

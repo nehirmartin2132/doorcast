@@ -8,11 +8,14 @@ import type { Ayarlar, Durum, Duyuru, Mesaj, TakvimDurumu, TakvimEtkinlik } from
 // Geliştirme kısayolları (adres çubuğuna ekle):
 //   ?sahte=sifirla  → tüm sahte veriyi sil ("hesap yok" hali, kurulum ekranı açılır)
 //   ?sahte=hesap    → hesabı hazır kur: hoca@ieu.edu.tr / sifre123 (giriş ekranı açılır)
+//   ?sahte=kopuk    → sunucuya ulaşılamıyormuş gibi davran (kapı ekranı "bağlantı koptu" bandı)
+//   ?sahte=bagli    → bağlantıyı geri getir
 
 const ANAHTAR = 'doorcast-sahte-v1'
 const BAGLANMA_MS = 3000 // iCal "bağlanıyor" hali bu kadar sürer
 const DENEME_LIMITI = 5
 const DENEME_PENCERESI_MS = 5 * 60_000
+const KOPUK_ANAHTARI = 'doorcast-sahte-kopuk'
 
 interface Depo {
   hesap: { eposta: string; sifre: string } | null
@@ -60,6 +63,8 @@ function varsayilanDepo(): Depo {
 function kisayollariUygula() {
   try {
     const kisayol = new URLSearchParams(window.location.search).get('sahte')
+    if (kisayol === 'kopuk') localStorage.setItem(KOPUK_ANAHTARI, '1')
+    if (kisayol === 'bagli') localStorage.removeItem(KOPUK_ANAHTARI)
     if (kisayol === 'sifirla') localStorage.removeItem(ANAHTAR)
     if (kisayol === 'hesap') {
       const d = varsayilanDepo()
@@ -103,6 +108,11 @@ function temizle(d: Depo): Depo {
 }
 
 function depo(): Depo {
+  try {
+    if (localStorage.getItem(KOPUK_ANAHTARI) === '1') throw new ApiHatasi('Sunucuya ulaşılamıyor', 0)
+  } catch (e) {
+    if (e instanceof ApiHatasi) throw e
+  }
   const d = temizle(oku())
   yaz(d)
   return d
