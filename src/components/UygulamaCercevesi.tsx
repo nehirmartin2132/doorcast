@@ -12,6 +12,7 @@ import {
   Button,
   Chip,
   Container,
+  IconButton,
   Paper,
   Toolbar,
   Typography,
@@ -44,6 +45,24 @@ export function UygulamaCercevesi({ children }: { children: ReactNode }) {
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <MesajBildirimi />
+      {/* Telefon: alt menü var, üstte ince çubuk logo ve çıkış düğmesi içindir */}
+      <AppBar
+        position="sticky"
+        color="transparent"
+        elevation={0}
+        sx={{ display: { xs: 'block', sm: 'none' }, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}
+      >
+        <Toolbar variant="dense" sx={{ gap: 1.5, minHeight: 48 }}>
+          <Avatar sx={{ bgcolor: 'primary.main', width: 28, height: 28, fontWeight: 700, fontSize: 14 }}>d</Avatar>
+          <Typography variant="subtitle1" sx={{ fontFamily: 'Sora, sans-serif', fontWeight: 600, flexGrow: 1 }}>
+            doorCast
+          </Typography>
+          {SAHTE_MOD && <Chip label="Sahte veri" size="small" variant="outlined" />}
+          <IconButton aria-label="Çıkış yap" edge="end" onClick={cikis}>
+            <LogoutOutlinedIcon />
+          </IconButton>
+        </Toolbar>
+      </AppBar>
       <AppBar
         position="static"
         color="transparent"
