@@ -60,7 +60,12 @@ function varsayilanDepo(): Depo {
   }
 }
 
+// Modül yüklenirken değil, ilk veri erişiminde (bir kez) çalışır. Böylece üretim
+// derlemesinde sahte sürüm kullanılmıyorsa bu kod pakete hiç girmez.
+let kisayollarUygulandi = false
 function kisayollariUygula() {
+  if (kisayollarUygulandi) return
+  kisayollarUygulandi = true
   try {
     const kisayol = new URLSearchParams(window.location.search).get('sahte')
     if (kisayol === 'kopuk') localStorage.setItem(KOPUK_ANAHTARI, '1')
@@ -75,7 +80,6 @@ function kisayollariUygula() {
     /* yok say */
   }
 }
-kisayollariUygula()
 
 function oku(): Depo {
   try {
@@ -108,6 +112,7 @@ function temizle(d: Depo): Depo {
 }
 
 function depo(): Depo {
+  kisayollariUygula()
   try {
     if (localStorage.getItem(KOPUK_ANAHTARI) === '1') throw new ApiHatasi('Sunucuya ulaşılamıyor', 0)
   } catch (e) {

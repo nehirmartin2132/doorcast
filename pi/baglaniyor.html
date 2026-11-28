@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>doorCast</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #F2F5F6; color: #14232B; cursor: none; user-select: none; overflow: hidden;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 3vmin; padding: 0 6vmin; box-sizing: border-box;
+  }
+  .logo { color: #14B8A6; font-weight: 700; font-size: clamp(1.8rem, 6vmin, 4.5rem); }
+  .baslik { font-weight: 600; font-size: clamp(1.4rem, 4.5vmin, 3.4rem); }
+  .alt { color: #4A5763; font-size: clamp(1rem, 2.6vmin, 2rem); min-height: 2.6em; }
+  .donen {
+    width: clamp(2.4rem, 7vmin, 5rem); height: clamp(2.4rem, 7vmin, 5rem); border-radius: 50%;
+    border: 0.6vmin solid #CFE9E5; border-top-color: #14B8A6; animation: don 1s linear infinite;
+  }
+  @keyframes don { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+  <div class="logo">doorCast</div>
+  <div class="donen" aria-hidden="true"></div>
+  <div class="baslik" id="baslik">Bağlanıyor…</div>
+  <div class="alt" id="alt"></div>
+<script>
+// doorCast kapı ekranı başlangıç sayfası (Pi'de yerel dosya olarak açılır).
+// Pi açılırken ağ henüz hazır değilse Chromium boş bir hata sayfası gösterirdi; bu sayfa
+// yerelde durduğu için hep açılır, kapı ekranı adresine ulaşılabilene kadar yeniden dener
+// ve ulaşınca oraya geçer.  Adres ?hedef=... ile verilir (pi/kiosk.sh bunu ayarlar).
+(function () {
+  var parametre = new URLSearchParams(location.search).get('hedef') || '';
+  // Yalnızca http/https adreslerine geçilir (javascript: vb. kabul edilmez)
+  var hedef = /^https?:\/\/[^\s]+$/i.test(parametre) ? parametre : '';
+  var baslik = document.getElementById('baslik');
+  var alt = document.getElementById('alt');
+  var deneme = 0;
+
+  if (!hedef) {
+    baslik.textContent = 'Adres verilmemiş';
+    alt.textContent = 'pi/kiosk.sh kapı ekranı adresini ?hedef=… ile vermeli.';
+    return;
+  }
+
+  function dene() {
+    deneme += 1;
+    var iptal = new AbortController();
+    var zamanAsimi = setTimeout(function () { iptal.abort(); }, 8000);
+    // no-cors: yanıtın içeriği okunamaz ama sunucuya ulaşılıp ulaşılmadığı anlaşılır
+    fetch(hedef, { mode: 'no-cors', cache: 'no-store', signal: iptal.signal })
+      .then(function () {
+        clearTimeout(zamanAsimi);
+        baslik.textContent = 'Bağlandı';
+        location.replace(hedef);
+      })
+      .catch(function () {
+        clearTimeout(zamanAsimi);
+        baslik.textContent = 'Bağlanıyor…';
+        alt.textContent = 'Sunucuya ulaşılamıyor, tekrar deneniyor (deneme ' + deneme + ')';
+        // İlk denemeler sık, sonra 10 sn'de bir
+        setTimeout(dene, deneme < 5 ? 3000 : 10000);
+      });
+  }
+  dene();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# pi/kiosk.sh ayarları. Bu dosyayı kiosk.conf adıyla kopyalayıp değiştirin (kiosk.conf repoya girmez).
+
+# Kapı ekranının bulunduğu site (sonunda /kapi otomatik eklenir)
+SITE_ADRESI="https://homes.ieu.edu.tr/koguz/doorcast"
+
+# Chromium her gün bu saatte yeniden başlatılır: yeni site sürümü yüklenir, bellek temizlenir
+YENILEME_SAATI="04:00"
+
+# Ekran yönü (boş = hiç dokunma). Dikey monitör için 90 ya da 270: hangisi doğruysa denenmeli.
+#   değerler: normal | 90 | 180 | 270
+EKRAN_YONU=""
+# Ekran çıkış adı (boş = ilk bağlı çıkış). Örn. HDMI-A-1 (Wayland) ya da HDMI-1 (X11)
+EKRAN_CIKISI=""
+
+# Chromium komutu (boş = chromium ya da chromium-browser otomatik bulunur)
+CHROMIUM=""

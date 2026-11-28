@@ -1,0 +1,34 @@
+# doorCast ön yüzü (tek sayfa uygulaması) için sunucu ayarları.
+# Sunucuda bu dosya public_html/doorcast/ içinde durur (Vite derlemesiyle birlikte gelir).
+# mod_rewrite gerekir; homes'ta çalıştığı hocadan teyit edilmeli.
+
+DirectoryIndex index.html
+
+# Tarayıcı /koguz/doorcast/kapi, /mesaj, /takvim gibi adresleri doğrudan açabilsin:
+# gerçek dosya/klasör yoksa index.html verilir. api/ (PHP) ve assets/ (derleme dosyaları) için
+# bu geçerli değil: olmayan dosya gerçek 404 verir (eski önbellekli sayfa yeni sürümde silinmiş
+# bir .js isterse tarayıcı HTML'i JavaScript sanıp bozulmasın).
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /koguz/doorcast/
+    RewriteRule ^(api|assets)/ - [L]
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+    RewriteRule ^ index.html [L]
+</IfModule>
+
+<IfModule mod_mime.c>
+    AddType application/manifest+json .webmanifest
+</IfModule>
+
+<IfModule mod_headers.c>
+    # Derleme çıktıları (hash'li adlar) uzun süre önbellekte kalabilir...
+    <FilesMatch "\.(js|css|woff2?|png|svg)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+    # ...ama uygulama kabuğu her seferinde yeni sürümü kontrol etmeli (yeni sürüm hemen görünsün).
+    <FilesMatch "^(index\.html|sw\.js|manifest\.webmanifest)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>
