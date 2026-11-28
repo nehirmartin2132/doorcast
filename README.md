@@ -93,6 +93,31 @@ Vite, `/koguz/doorcast/api` isteklerini otomatik olarak bu adrese yönlendirir (
 İlk açılışta kurulum ekranı gelir. Veri `doorcast-data/` klasöründe JSON dosyaları olarak tutulur
 (repo kökünde, `php/` klasörünün dışında, `.gitignore`'da); sıfırlamak için bu klasörü sil.
 
+### Sahte veri modu (PHP olmadan)
+
+`npm run dev` varsayılan olarak **sahte veriyle** çalışır: veri tarayıcının localStorage'ında durur,
+PHP gerekmez (üst barda "Sahte veri" etiketi görünür). Gerçek PHP'ye bağlanmak için:
+
+```
+set VITE_SAHTE_API=0 && npm run dev
+```
+
+`npm run build` (üretim) her zaman gerçek PHP'yi kullanır (`.env.production`).
+Sahte mod için adres çubuğuna kısayol eklenebilir: `?sahte=sifirla` (tüm sahte veriyi sil, kurulum
+ekranı açılır) ya da `?sahte=hesap` (hesabı hazır kur: `hoca@ieu.edu.tr` / `sifre123`).
+
+`src/api.ts` iki sürümü seçer: `apiSahte.ts` (sahte) ve `apiGercek.ts` (PHP). Ekranlar yalnızca
+`api.ts`'i bilir. PHP'de henüz ucu olmayan işlevler `apiGercek.ts` içinde `TODO(PHP)` ile işaretli:
+`sifre-degistir.php` (şifre değiştirme), duyuru düzenleme ucu ve `oturum-durumu.php`'nin e-postayı
+döndürmesi.
+
+### PWA (ana ekrana ekleme)
+
+Yalnızca hoca paneli için: manifest ve service worker hoca sayfaları açılınca etkinleşir
+(`src/pwa.ts`, `public/sw.js`); `/mesaj`, `/kapi` ve `api/` istekleri service worker'dan hariçtir.
+Service worker yalnızca üretim derlemesinde ve HTTPS (ya da localhost) üzerinde çalışır; denemek için
+`npm run build` sonrası `npm run preview`.
+
 Diğer komutlar:
 
 ```
