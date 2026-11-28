@@ -8,8 +8,8 @@ import type { Mesaj } from '../types'
 // Panel açıkken yeni mesaj gelince haber verir (Ayarlar → Yeni mesaj bildirimi).
 export function MesajBildirimi() {
   const yonlendir = useNavigate()
-  const { veri: ayarlar } = usePolling(ayarlarGetir, 30_000)
-  const { veri: mesajlar } = usePolling(mesajlarGetir, 5_000)
+  const { veri: ayarlar } = usePolling(ayarlarGetir)
+  const { veri: mesajlar } = usePolling(mesajlarGetir)
   const gorulen = useRef<Set<string> | null>(null)
   const [yeni, setYeni] = useState<Mesaj | null>(null)
 

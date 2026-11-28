@@ -31,7 +31,7 @@ const METIN_SINIRI = 200
 // Panel'de kullanılır; veriyi kendisi alır.
 export function DuyuruKarti() {
   const { veri: duyurular, yukleniyor, yenile } = usePolling(duyurularGetir)
-  const { veri: ayarlar } = usePolling(ayarlarGetir, 60_000)
+  const { veri: ayarlar } = usePolling(ayarlarGetir)
 
   const [pencereAcik, setPencereAcik] = useState(false)
   const [duzenlenen, setDuzenlenen] = useState<Duyuru | null>(null)

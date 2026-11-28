@@ -12,10 +12,9 @@ import { DURUM_METIN, DURUM_RENK, type Ayarlar, type Durum, type DurumTipi } fro
 
 // Kapı ekranı: Raspberry Pi'deki Chromium kiosk burayı tam ekran açar (CLAUDE.md §4).
 // Dikey ekran. Hiçbir şey kaydedilmez, ekran sadece gösterir.
-// Veri: PHP'den 4 sn'de bir sorulur (polling). Kayıt durumu: Pi servisinden yerel kanalla gelir.
+// Veri: PHP'den düzenli aralıkla sorulur (polling, bkz. src/yoklama.ts). Kayıt durumu: Pi servisinden yerel kanalla gelir.
 // Ders programı ve etkinlik adları burada ASLA gösterilmez.
 
-const POLLING_MS = 4000
 const KOPUK_ESIK = 2 // üst üste bu kadar sorgu başarısız olursa "bağlantı koptu" bandı
 const KAYIT_SURESI_SN = 60 // en fazla 1 dk kayıt
 const ALINDI_GOSTERIM_MS = 5000
@@ -264,9 +263,9 @@ function BaglantiBandi({ sonBasari, simdi }: { sonBasari: number | null; simdi: 
 }
 
 export function Kapi() {
-  const durum = usePolling(durumGetir, POLLING_MS)
-  const duyurular = usePolling(duyurularGetir, POLLING_MS)
-  const ayarlar = usePolling(ayarlarGetir, POLLING_MS)
+  const durum = usePolling(durumGetir)
+  const duyurular = usePolling(duyurularGetir)
+  const ayarlar = usePolling(ayarlarGetir)
   const simdi = useSimdi()
   const [kayit, setKayit] = useState<KayitHali>({ hal: 'yok' })
   const zamanlayici = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
