@@ -31,6 +31,7 @@ export interface Ayarlar {
   sesliMesaj: boolean
   saklamaGunu: number
   duyuruSuresi: number // saat
+  mesajBildirimi?: boolean // panel açıkken yeni mesaj bildirimi (yoksa açık sayılır)
 }
 
 export interface Duyuru {
@@ -44,12 +45,15 @@ export interface TakvimEtkinlik {
   baslik: string
   baslangic: string
   bitis: string
+  tumGun?: boolean
 }
+
+export type EsitlemeDurumu = 'baglanmadi' | 'baglaniyor' | 'bagli' | 'esitlenemedi'
 
 export interface TakvimDurumu {
   icalLink: string
   sonEsitleme?: string
-  esitlemeDurumu: 'baglanmadi' | 'baglaniyor' | 'bagli' | 'esitlenemedi'
+  esitlemeDurumu: EsitlemeDurumu
   etkinlikler: TakvimEtkinlik[]
 }
 
