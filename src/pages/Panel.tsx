@@ -1,4 +1,3 @@
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined'
 import {
   Box,
   Button,
@@ -9,7 +8,6 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  IconButton,
   List,
   ListItem,
   ListItemText,
@@ -18,27 +16,22 @@ import {
   Typography,
 } from '@mui/material'
 import { useState } from 'react'
-import { duyuruEkle, duyurularGetir, durumGetir, durumGuncelle, mesajlarGetir } from '../api'
+import { durumGetir, durumGuncelle, mesajlarGetir } from '../api'
+import { DuyuruKarti } from '../components/DuyuruKarti'
 import { DurumRozeti } from '../components/DurumRozeti'
 import { BosDurum, Yukleniyor } from '../components/Durumlar'
 import { goreceliZaman, saatFormatla } from '../format'
 import { usePolling } from '../hooks'
-import { duyuruSil } from '../api'
 import { DURUM_METIN, type DurumTipi } from '../types'
 
 export function Panel() {
   const { veri: durum, yukleniyor: durumYukleniyor, yenile: durumYenile } = usePolling(durumGetir)
-  const { veri: duyurular, yukleniyor: duyurularYukleniyor, yenile: duyurularYenile } = usePolling(duyurularGetir)
   const { veri: mesajlar, yukleniyor: mesajlarYukleniyor } = usePolling(mesajlarGetir)
 
   const [durumDialogAcik, setDurumDialogAcik] = useState(false)
   const [yeniTip, setYeniTip] = useState<DurumTipi>('musait')
   const [yeniNot, setYeniNot] = useState('')
   const [yeniBitis, setYeniBitis] = useState('')
-
-  const [duyuruDialogAcik, setDuyuruDialogAcik] = useState(false)
-  const [duyuruMetni, setDuyuruMetni] = useState('')
-  const [duyuruSuresi, setDuyuruSuresi] = useState(4)
 
   function durumDuzenlemeyiAc() {
     setYeniTip(durum?.tip ?? 'musait')
@@ -52,19 +45,6 @@ export function Panel() {
     await durumGuncelle({ tip: yeniTip, not: yeniNot || undefined, bitis, kaynak: 'elle' })
     await durumYenile()
     setDurumDialogAcik(false)
-  }
-
-  async function duyuruKaydet() {
-    const bitis = new Date(Date.now() + duyuruSuresi * 3600_000).toISOString()
-    await duyuruEkle(duyuruMetni, bitis)
-    await duyurularYenile()
-    setDuyuruMetni('')
-    setDuyuruDialogAcik(false)
-  }
-
-  async function duyuruyuSil(id: string) {
-    await duyuruSil(id)
-    await duyurularYenile()
   }
 
   return (
@@ -99,38 +79,7 @@ export function Panel() {
         </CardContent>
       </Card>
 
-      <Card variant="outlined">
-        <CardContent>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Typography variant="overline" color="text.secondary">
-              Duyurular
-            </Typography>
-            <Button size="small" onClick={() => setDuyuruDialogAcik(true)}>
-              Duyuru ekle
-            </Button>
-          </Box>
-          {duyurularYukleniyor ? (
-            <Yukleniyor />
-          ) : !duyurular || duyurular.length === 0 ? (
-            <BosDurum baslik="Aktif duyuru yok" />
-          ) : (
-            <List dense>
-              {duyurular.map((d) => (
-                <ListItem
-                  key={d.id}
-                  secondaryAction={
-                    <IconButton edge="end" onClick={() => duyuruyuSil(d.id)}>
-                      <DeleteOutlineIcon fontSize="small" />
-                    </IconButton>
-                  }
-                >
-                  <ListItemText primary={d.metin} secondary={`${saatFormatla(d.bitis)}'e kadar`} />
-                </ListItem>
-              ))}
-            </List>
-          )}
-        </CardContent>
-      </Card>
+      <DuyuruKarti />
 
       <Card variant="outlined">
         <CardContent>
@@ -190,35 +139,6 @@ export function Panel() {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={duyuruDialogAcik} onClose={() => setDuyuruDialogAcik(false)} fullWidth maxWidth="xs">
-        <DialogTitle>Duyuru ekle</DialogTitle>
-        <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
-          <TextField
-            label="Duyuru metni"
-            value={duyuruMetni}
-            onChange={(e) => setDuyuruMetni(e.target.value)}
-            multiline
-            minRows={2}
-            autoFocus
-          />
-          <TextField
-            select
-            label="Süre"
-            value={duyuruSuresi}
-            onChange={(e) => setDuyuruSuresi(Number(e.target.value))}
-          >
-            <MenuItem value={1}>1 saat</MenuItem>
-            <MenuItem value={4}>4 saat</MenuItem>
-            <MenuItem value={24}>1 gün</MenuItem>
-          </TextField>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDuyuruDialogAcik(false)}>Vazgeç</Button>
-          <Button variant="contained" onClick={duyuruKaydet} disabled={!duyuruMetni.trim()}>
-            Ekle
-          </Button>
-        </DialogActions>
-      </Dialog>
     </Box>
   )
 }

@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { GirisKorumasi } from './components/GirisKorumasi'
+import { KimlikYonlendirme } from './components/KimlikYonlendirme'
 import { UygulamaCercevesi } from './components/UygulamaCercevesi'
 import { Ayarlar } from './pages/Ayarlar'
 import { Giris } from './pages/Kimlik/Giris'
@@ -22,8 +23,22 @@ export default function App() {
   return (
     <BrowserRouter basename="/koguz/doorcast">
       <Routes>
-        <Route path="/kurulum" element={<Kurulum />} />
-        <Route path="/giris" element={<Giris />} />
+        <Route
+          path="/kurulum"
+          element={
+            <KimlikYonlendirme ekran="kurulum">
+              <Kurulum />
+            </KimlikYonlendirme>
+          }
+        />
+        <Route
+          path="/giris"
+          element={
+            <KimlikYonlendirme ekran="giris">
+              <Giris />
+            </KimlikYonlendirme>
+          }
+        />
         <Route path="/mesaj" element={<MesajFormu />} />
         <Route path="/kapi" element={<Kapi />} />
         <Route
