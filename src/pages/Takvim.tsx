@@ -208,7 +208,7 @@ function BaglantiKarti({ takvim, yukleniyor, yenile }: { takvim: TakvimDurumu | 
 }
 
 function OtomatikDurumKarti() {
-  const { veri: ayarlar, yenile } = usePolling(ayarlarGetir, 10_000)
+  const { veri: ayarlar, yenile } = usePolling(ayarlarGetir)
   const [kaydediliyor, setKaydediliyor] = useState(false)
 
   async function degistir(acik: boolean) {
@@ -385,7 +385,7 @@ function KurallarKarti() {
 
 export function Takvim() {
   // Tek yoklama: bağlantı hali ve etkinlikler 2 sn'de bir tazelenir.
-  const { veri, yukleniyor, yenile } = usePolling(takvimGetir, 2000)
+  const { veri, yukleniyor, yenile } = usePolling(takvimGetir)
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <BaglantiKarti takvim={veri} yukleniyor={yukleniyor} yenile={yenile} />

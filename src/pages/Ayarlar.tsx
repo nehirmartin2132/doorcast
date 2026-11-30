@@ -140,7 +140,7 @@ export function Ayarlar() {
   const [hata, setHata] = useState<string | null>(null)
   const [bildirim, setBildirim] = useState<string | null>(null)
   const [sifrePenceresi, setSifrePenceresi] = useState(false)
-  const { veri: takvim } = usePolling(takvimGetir, 5000)
+  const { veri: takvim } = usePolling(takvimGetir)
 
   useEffect(() => {
     let iptal = false
