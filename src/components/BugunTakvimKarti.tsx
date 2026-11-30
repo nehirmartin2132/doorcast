@@ -22,8 +22,8 @@ function bugununEtkinlikleri(etkinlikler: TakvimEtkinlik[], simdi: number): Takv
 // Panel'deki "Bugün · takvimden" kartı: bugünün etkinlikleri ve kapıdaki karşılıkları.
 // Etkinlik adlarını yalnızca hoca görür; kapıda yalnızca durum görünür.
 export function BugunTakvimKarti() {
-  const { veri: takvim, yukleniyor, ardisikHata } = usePolling(takvimGetir, 10_000)
-  const { veri: ayarlar } = usePolling(ayarlarGetir, 60_000)
+  const { veri: takvim, yukleniyor, ardisikHata } = usePolling(takvimGetir)
+  const { veri: ayarlar } = usePolling(ayarlarGetir)
   const simdi = useSimdi(30_000)
 
   const takvimeGit = (
