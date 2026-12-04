@@ -1,4 +1,4 @@
-import type { Ayarlar, Durum, Duyuru, Mesaj } from './types'
+import type { Ayarlar, Durum, Duyuru, KayitDurumu, Mesaj } from './types'
 
 // Backend'le konuşan TEK katman. Tüm ekranlar sadece bu dosyadaki
 // fonksiyonları çağırır, hiçbir ekran doğrudan fetch yazmaz.
@@ -109,4 +109,21 @@ export async function ayarlarGetir(): Promise<Ayarlar> {
 
 export async function ayarlarGuncelle(ayarlar: Ayarlar): Promise<Ayarlar> {
   return istek('ayarlar.php', govdeli('POST', ayarlar))
+}
+
+// ---- Pi servisi (yerel, aynı cihaz) ----
+// Kapı ekranı sesli mesaj kayıt durumunu homes'taki PHP'den değil, Pi'nin
+// kendi yerel servisinden okur — ikisi farklı origin'de olduğu için TABAN
+// (/koguz/doorcast/api) üzerinden gitmez. Pi servisi yoksa (gelişimde,
+// normal bir bilgisayarda) sessizce "bos" döner.
+const PI_YEREL_TABAN = 'http://localhost:8787'
+
+export async function kayitDurumuGetir(): Promise<KayitDurumu> {
+  try {
+    const yanit = await fetch(`${PI_YEREL_TABAN}/kayit-durumu`)
+    if (!yanit.ok) return { durum: 'bos' }
+    return await yanit.json()
+  } catch {
+    return { durum: 'bos' }
+  }
 }

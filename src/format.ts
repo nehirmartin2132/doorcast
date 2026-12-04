@@ -10,6 +10,12 @@ export function tarihSaatFormatla(iso: string): string {
   return `${tarihFormatla(iso)} · ${saatFormatla(iso)}`
 }
 
+export function sayacFormatla(saniye: number): string {
+  const dakika = Math.floor(saniye / 60)
+  const kalanSaniye = saniye % 60
+  return `${dakika}:${String(kalanSaniye).padStart(2, '0')}`
+}
+
 export function goreceliZaman(iso: string): string {
   const fark = Date.now() - new Date(iso).getTime()
   const dakika = Math.floor(fark / 60000)
