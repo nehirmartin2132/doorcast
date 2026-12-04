@@ -1,21 +1,22 @@
 import { useEffect, useState } from 'react'
 import { Box, Typography } from '@mui/material'
 import QRCode from 'qrcode'
-import { ayarlarGetir, duyurularGetir, durumGetir } from '../api'
+import { ayarlarGetir, duyurularGetir, durumGetir, kayitDurumuGetir } from '../api'
 import { DurumRozeti } from '../components/DurumRozeti'
-import { goreceliZaman, saatFormatla } from '../format'
+import { goreceliZaman, saatFormatla, sayacFormatla } from '../format'
 import { usePolling } from '../hooks'
 
 const MESAJ_ADRESI = `${window.location.origin}${import.meta.env.BASE_URL}mesaj`
 
 // Kapı ekranı: Raspberry Pi'deki Chromium kiosk burayı tam ekran açar.
 // Dikey yerleşim varsayıldı (CLAUDE.md §4). Ders programı burada ASLA gösterilmez.
-// AÇIK SORU: kayıt sırasında / kayıttan sonra hâlleri Pi servisinin yerel
-// WebSocket bildirimine bağlı; o sözleşme netleşmeden burada uygulanmadı.
+// Kayıt durumu, Pi servisinin kendi yerel sunucusundan (PHP'den bağımsız,
+// bkz. api.ts kayitDurumuGetir) 1 sn'de bir sorularak öğrenilir.
 export function Kapi() {
   const { veri: durum, hata: durumHata, sonBasariliZaman } = usePolling(durumGetir, 4000)
   const { veri: duyurular } = usePolling(duyurularGetir, 4000)
   const { veri: ayarlar } = usePolling(ayarlarGetir, 10000)
+  const { veri: kayit } = usePolling(kayitDurumuGetir, 1000)
   const [qrGorsel, setQrGorsel] = useState('')
   const [saat, setSaat] = useState(() => new Date())
 
@@ -30,6 +31,9 @@ export function Kapi() {
 
   const mesajKapali = ayarlar?.mesajAlma === false
   const sesliMesajAcik = ayarlar?.sesliMesaj !== false
+  const gecenSaniye = kayit?.durum === 'kayitta' && kayit.baslangic
+    ? Math.max(0, Math.floor((saat.getTime() - new Date(kayit.baslangic).getTime()) / 1000))
+    : 0
 
   return (
     <Box
@@ -98,7 +102,19 @@ export function Kapi() {
         )}
 
         <Box sx={{ mt: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, pt: 2 }}>
-          {mesajKapali ? (
+          {kayit?.durum === 'kayitta' ? (
+            <>
+              <Typography variant="h6">Kayıt yapılıyor</Typography>
+              <Typography variant="h4" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                {sayacFormatla(gecenSaniye)}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Adınızı ve soyadınızı söyleyerek başlayın
+              </Typography>
+            </>
+          ) : kayit?.durum === 'tamamlandi' ? (
+            <Typography variant="h6">Mesajınız alındı</Typography>
+          ) : mesajKapali ? (
             <Typography variant="body1" color="text.secondary">
               Şu an mesaj kabul edilmiyor
             </Typography>

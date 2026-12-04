@@ -69,3 +69,12 @@ export interface Mesaj {
 export interface Hesap {
   eposta: string
 }
+
+// Pi servisinin kapı ekranına bildirdiği sesli mesaj kayıt durumu
+// (yerel polling ile, bkz. api.ts kayitDurumuGetir).
+export type KayitDurumuTipi = 'bos' | 'kayitta' | 'tamamlandi'
+
+export interface KayitDurumu {
+  durum: KayitDurumuTipi
+  baslangic?: string // ISO tarih, sadece kayitta iken dolu
+}
