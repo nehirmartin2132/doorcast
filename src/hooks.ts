@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 export function usePolling<T>(sorgula: () => Promise<T>, aralikMs = 4000) {
   const [veri, setVeri] = useState<T | null>(null)
   const [yukleniyor, setYukleniyor] = useState(true)
+  const [hata, setHata] = useState(false)
+  const [sonBasariliZaman, setSonBasariliZaman] = useState<number | null>(null)
   const sorgulaRef = useRef(sorgula)
   sorgulaRef.current = sorgula
 
@@ -17,9 +19,14 @@ export function usePolling<T>(sorgula: () => Promise<T>, aralikMs = 4000) {
         if (!iptal) {
           setVeri(sonuc)
           setYukleniyor(false)
+          setHata(false)
+          setSonBasariliZaman(Date.now())
         }
       } catch {
-        if (!iptal) setYukleniyor(false)
+        if (!iptal) {
+          setYukleniyor(false)
+          setHata(true)
+        }
       }
     }
 
@@ -31,5 +38,5 @@ export function usePolling<T>(sorgula: () => Promise<T>, aralikMs = 4000) {
     }
   }, [aralikMs])
 
-  return { veri, yukleniyor, yenile: () => sorgulaRef.current().then(setVeri) }
+  return { veri, yukleniyor, hata, sonBasariliZaman, yenile: () => sorgulaRef.current().then(setVeri) }
 }
