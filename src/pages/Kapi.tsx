@@ -373,7 +373,8 @@ export function Kapi() {
     }
   }, [])
 
-  const koptu = Math.max(durum.ardisikHata, duyurular.ardisikHata, ayarlar.ardisikHata) >= KOPUK_ESIK
+  // Sorgular üst üste başarısızsa ya da Pi internet yok dediyse "güncel olmayabilir" bandı çıkar
+  const koptu = Math.max(durum.ardisikHata, duyurular.ardisikHata, ayarlar.ardisikHata) >= KOPUK_ESIK || !piInternet
   const sonBasari = Math.max(durum.sonBasari ?? 0, duyurular.sonBasari ?? 0, ayarlar.sonBasari ?? 0) || null
 
   return (
