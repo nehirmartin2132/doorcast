@@ -1,9 +1,9 @@
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlined'
 import MicNoneIcon from '@mui/icons-material/MicNone'
 import WifiOffIcon from '@mui/icons-material/WifiOff'
-import { Box, Typography } from '@mui/material'
+import { Box, CircularProgress, Typography } from '@mui/material'
 import { useEffect, useRef, useState } from 'react'
-import { SAHTE_MOD, ayarlarGetir, duyurularGetir, durumGetir } from '../api'
+import { ayarlarGetir, duyurularGetir, durumGetir } from '../api'
 import { saatFormatla } from '../format'
 import { useSimdi, usePolling } from '../hooks'
 import { kanaliBaglan, type KanalOlayi } from '../kapi/kanal'
@@ -19,9 +19,19 @@ const KOPUK_ESIK = 2 // üst üste bu kadar sorgu başarısız olursa "bağlant�
 const KAYIT_SURESI_SN = 60 // en fazla 1 dk kayıt
 const ALINDI_GOSTERIM_MS = 5000
 const HATA_GOSTERIM_MS = 5000
+const GONDERIM_HATASI_GOSTERIM_MS = 6000
+const SES_YOK_GOSTERIM_MS = 5000
 const KAYIT_EMNIYET_MS = (KAYIT_SURESI_SN + 15) * 1000 // Pi "bitti" demezse normale dön
+const ISLENIYOR_EMNIYET_MS = 90_000 // Pi "iletildi/hata" demezse normale dön (işlem süresi Pi'de ölçülünce ayarlanır)
 
-type KayitHali = { hal: 'yok' } | { hal: 'kaydediliyor'; baslangic: number } | { hal: 'alindi' } | { hal: 'hata' }
+type KayitHali =
+  | { hal: 'yok' }
+  | { hal: 'kaydediliyor'; baslangic: number }
+  | { hal: 'isleniyor' } // kayıt bitti, çeviri ve gönderim sürüyor
+  | { hal: 'alindi' } // son POST başarılı
+  | { hal: 'gonderimHatasi' } // POST başarısız
+  | { hal: 'sesYok' } // kayıtta konuşma çıkmadı
+  | { hal: 'hata' } // kayıt alınamadı
 
 function durumTipiMi(s: string | undefined): s is DurumTipi {
   return !!s && s in DURUM_METIN
@@ -126,7 +136,7 @@ function Duyurular({ duyurular }: { duyurular: { id: string; metin: string }[] }
   )
 }
 
-function MesajAlani({ ayarlar }: { ayarlar: Ayarlar | null }) {
+function MesajAlani({ ayarlar, piInternet }: { ayarlar: Ayarlar | null; piInternet: boolean }) {
   if (ayarlar && !ayarlar.mesajAlma) {
     return (
       <Box sx={{ px: '5vmin', py: '4vmin', textAlign: 'center' }}>
@@ -147,7 +157,7 @@ function MesajAlani({ ayarlar }: { ayarlar: Ayarlar | null }) {
             QR kodu okutun
           </Typography>
         </Box>
-        {sesli && (
+        {sesli && piInternet && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: '2vmin', flex: 1, minWidth: 0, justifyContent: 'flex-end', textAlign: 'right' }}>
             <Typography sx={{ fontSize: 'clamp(1rem, 2.7vmin, 2.2rem)', lineHeight: 1.3, fontWeight: 600 }}>
               Sesli mesaj için
@@ -155,6 +165,19 @@ function MesajAlani({ ayarlar }: { ayarlar: Ayarlar | null }) {
               butona basın
             </Typography>
             <MicNoneIcon sx={{ fontSize: 'clamp(3rem, 9vmin, 7rem)', color: 'primary.main', flexShrink: 0 }} />
+          </Box>
+        )}
+        {sesli && !piInternet && (
+          <Box
+            role="status"
+            sx={{ display: 'flex', alignItems: 'center', gap: '2vmin', flex: 1, minWidth: 0, justifyContent: 'flex-end', textAlign: 'right', color: DURUM_RENK.mesgul }}
+          >
+            <Typography sx={{ fontSize: 'clamp(1rem, 2.7vmin, 2.2rem)', lineHeight: 1.3, fontWeight: 600 }}>
+              İnternet bağlantısı yok.
+              <br />
+              Ses kaydı alınamaz.
+            </Typography>
+            <WifiOffIcon sx={{ fontSize: 'clamp(3rem, 9vmin, 7rem)', flexShrink: 0 }} />
           </Box>
         )}
       </Box>
@@ -212,12 +235,37 @@ function KayitKatmani({ kayit, simdi }: { kayit: KayitHali; simdi: number }) {
       </Katman>
     )
   }
+  if (kayit.hal === 'isleniyor') {
+    return (
+      <Katman renk="#0F766E">
+        <CircularProgress size="clamp(3rem, 12vmin, 9rem)" sx={{ color: '#fff' }} />
+        <Typography sx={{ fontFamily: 'Sora, sans-serif', fontWeight: 700, fontSize: 'clamp(2.2rem, 8vmin, 6rem)' }}>Mesajınız işleniyor…</Typography>
+        <Typography sx={{ fontSize: 'clamp(1.2rem, 3.6vmin, 3rem)' }}>Lütfen bekleyin.</Typography>
+      </Katman>
+    )
+  }
   if (kayit.hal === 'alindi') {
     return (
       <Katman renk={DURUM_RENK.musait}>
         <CheckCircleOutlineIcon sx={{ fontSize: 'clamp(4rem, 16vmin, 12rem)' }} />
         <Typography sx={{ fontFamily: 'Sora, sans-serif', fontWeight: 700, fontSize: 'clamp(2.4rem, 9vmin, 7rem)' }}>Mesajınız alındı</Typography>
         <Typography sx={{ fontSize: 'clamp(1.2rem, 3.6vmin, 3rem)' }}>Gerekirse hocanız sizinle iletişime geçecek.</Typography>
+      </Katman>
+    )
+  }
+  if (kayit.hal === 'gonderimHatasi') {
+    return (
+      <Katman renk={DURUM_RENK.mesgul}>
+        <Typography sx={{ fontFamily: 'Sora, sans-serif', fontWeight: 700, fontSize: 'clamp(2.2rem, 8vmin, 6rem)' }}>Mesaj gönderilemedi</Typography>
+        <Typography sx={{ fontSize: 'clamp(1.2rem, 3.6vmin, 3rem)' }}>Lütfen tekrar deneyin ya da QR kodla yazın.</Typography>
+      </Katman>
+    )
+  }
+  if (kayit.hal === 'sesYok') {
+    return (
+      <Katman renk={DURUM_RENK.ofiste_degil}>
+        <Typography sx={{ fontFamily: 'Sora, sans-serif', fontWeight: 700, fontSize: 'clamp(2.2rem, 8vmin, 6rem)' }}>Ses algılanamadı</Typography>
+        <Typography sx={{ fontSize: 'clamp(1.2rem, 3.6vmin, 3rem)' }}>Lütfen tekrar deneyin.</Typography>
       </Katman>
     )
   }
@@ -268,6 +316,7 @@ export function Kapi() {
   const ayarlar = usePolling(ayarlarGetir)
   const simdi = useSimdi()
   const [kayit, setKayit] = useState<KayitHali>({ hal: 'yok' })
+  const [piInternet, setPiInternet] = useState(true) // Pi'nin internet durumu (bilinmiyorsa var sayılır)
   const zamanlayici = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   // Kiosk: kaydırma, imleç ve metin seçimi kapalı
@@ -291,9 +340,32 @@ export function Kapi() {
       if (sonraMs) zamanlayici.current = setTimeout(() => setKayit({ hal: 'yok' }), sonraMs)
     }
     const kapat = kanaliBaglan((o: KanalOlayi) => {
-      if (o.olay === 'kayit-basladi') ayarla({ hal: 'kaydediliyor', baslangic: Date.now() }, KAYIT_EMNIYET_MS)
-      else if (o.olay === 'kayit-bitti') ayarla({ hal: 'alindi' }, ALINDI_GOSTERIM_MS)
-      else ayarla({ hal: 'hata' }, HATA_GOSTERIM_MS)
+      switch (o.olay) {
+        case 'kayit-basladi':
+          ayarla({ hal: 'kaydediliyor', baslangic: Date.now() }, KAYIT_EMNIYET_MS)
+          break
+        case 'kayit-bitti':
+          ayarla({ hal: 'isleniyor' }, ISLENIYOR_EMNIYET_MS)
+          break
+        case 'mesaj-iletildi':
+          ayarla({ hal: 'alindi' }, ALINDI_GOSTERIM_MS)
+          break
+        case 'mesaj-hatasi':
+          ayarla({ hal: 'gonderimHatasi' }, GONDERIM_HATASI_GOSTERIM_MS)
+          break
+        case 'ses-algilanamadi':
+          ayarla({ hal: 'sesYok' }, SES_YOK_GOSTERIM_MS)
+          break
+        case 'internet-yok':
+          setPiInternet(false)
+          break
+        case 'internet-var':
+          setPiInternet(true)
+          break
+        case 'hata':
+          ayarla({ hal: 'hata' }, HATA_GOSTERIM_MS)
+          break
+      }
     })
     return () => {
       kapat()
@@ -322,12 +394,7 @@ export function Kapi() {
       <Ust ayarlar={ayarlar.veri} simdi={simdi} />
       <DurumBlogu durum={durum.veri} simdi={simdi} />
       <Duyurular duyurular={duyurular.veri ?? []} />
-      <MesajAlani ayarlar={ayarlar.veri} />
-      {SAHTE_MOD && (
-        <Typography sx={{ position: 'fixed', bottom: 2, left: 6, fontSize: 10, opacity: 0.45 }}>
-          Sahte kanal: K = kayıt başlat · B = kayıt bitti · H = hata
-        </Typography>
-      )}
+      <MesajAlani ayarlar={ayarlar.veri} piInternet={piInternet} />
       <KayitKatmani kayit={kayit} simdi={simdi} />
     </Box>
   )

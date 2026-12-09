@@ -1,14 +1,14 @@
 # doorCast · Pi servisi sözleşmesi
 
-_Son güncelleme: 28 Kasım 2026. Hem Pi servisi (Python) hem web tarafı bu dosyaya göre yazılır; biçim değişecekse önce bu dosya PR ile güncellenir._
+_Son güncelleme: 8 Aralık 2026. Hem Pi servisi (Python) hem web tarafı bu dosyaya göre yazılır; biçim değişecekse önce bu dosya PR ile güncellenir._
 
 Pi 4'te iki ayrı program çalışıyor ve birbirini görmüyor:
 
-- **Chromium (kiosk):** web sitesinin `/kapi` sayfasını tam ekran gösterir (bizim yazdığımız).
-- **Pi servisi (Python):** buton, ses kaydı, çeviri, takvim (Zehra yazıyor).
+- **Chromium (kiosk):** web sitesinin `/kapi` sayfasını tam ekran gösterir (web tarafı).
+- **Pi servisi (Python):** buton, ses kaydı, çeviri (Vosk), takvim, internet kontrolü (Emir ve Zehra).
 
 ```
-Buton ─▶ Pi servisi ──(1) WebSocket──▶ Chromium /kapi   (kayıt başladı / bitti / hata)
+Buton ─▶ Pi servisi ──(1) WebSocket──▶ Chromium /kapi   (kayıt, işleniyor, iletildi, hata, internet)
               │
               └────────(2) HTTPS──────▶ PHP (homes)      (durum, takvim, sesli mesaj)
 ```
@@ -21,23 +21,34 @@ Bu sayfa iki arayüzün **ne gönderileceğini** anlatır. Biçimler kodda da ay
 ## 1. Pi servisi → kapı ekranı: yerel WebSocket
 
 - Pi servisi **sunucu** olur: `ws://localhost:8765` (kapı ekranı bağlanır; adres değişecekse söyle).
-- Mesajlar tek yönlüdür (Pi → ekran), her mesaj bir JSON metni:
-
-```json
-{ "olay": "kayit-basladi" }
-{ "olay": "kayit-bitti", "mesajId": "a1b2c3d4e5f6" }
-{ "olay": "hata" }
-```
+- Mesajlar tek yönlüdür (Pi → ekran), her mesaj bir JSON metni, örneğin `{ "olay": "kayit-bitti", "mesajId": "a1b2c3d4e5f6" }`.
 
 | Olay | Ne zaman gönderilir | Ekranda ne olur |
 |---|---|---|
 | `kayit-basladi` | Butona basılıp kayıt başlayınca | "Kayıt yapılıyor", sayaç (en fazla 1 dk), "Adınızı ve soyadınızı söyleyerek başlayın" |
-| `kayit-bitti` | Kayıt bitince (`mesajId` = PHP'ye göndereceğin id) | "Mesajınız alındı" (5 sn), sonra normale döner |
-| `hata` | Kayıt alınamadıysa | "Kayıt alınamadı" (5 sn) |
+| `kayit-bitti` (`mesajId` ile) | Kayıt bitince (butona ikinci basış ya da 60 sn doldu) | "Mesajınız işleniyor…" (çeviri ve gönderim sürerken) |
+| `mesaj-iletildi` | **Son** HTTP POST başarılı olunca (bkz. 2-d) | "Mesajınız alındı" (5 sn), sonra normale döner |
+| `mesaj-hatasi` | Bir POST başarısız olunca | "Mesaj gönderilemedi, lütfen tekrar deneyin ya da QR kodla yazın" (6 sn) |
+| `ses-algilanamadi` | Kayıtta hiç konuşma çıkmadıysa (**bu durumda PHP'ye mesaj gönderilmez**) | "Ses algılanamadı. Lütfen tekrar deneyin." (5 sn) |
+| `internet-yok` | Pi internet (backend) bağlantısını kaybedince | Sesli alanda "İnternet bağlantısı yok. Ses kaydı alınamaz." (internet gelene kadar kalır) |
+| `internet-var` | İnternet geri gelince | Uyarı kalkar, normale döner |
+| `hata` | Kayıt alınamadıysa (mikrofon vb. teknik sorun) | "Kayıt alınamadı" (5 sn) |
 
-- Kayıt **en fazla 60 sn**: 60. saniyede kaydı sen kesip `kayit-bitti` gönder. (Ekran güvenlik için 75 sn sonra kendiliğinden normale döner.)
+Kurallar:
+- **Kayıt butonu bas-bitir:** bir kez basınca kayıt başlar, tekrar basınca biter. **En fazla 60 sn**: dolunca kaydı sen kesip `kayit-bitti` gönder. (Ekran güvenlik için 75 sn sonra kendiliğinden normale döner.)
+- **İnternet yokken** buton yok sayılır, kayıt **başlatılmaz** (çevrimdışı kuyruk yok). Ekrana yalnızca `internet-yok` gider.
+- **Ekran bağlandığında** (açılışta, gece 04:00 yenilemesinde, bağlantı koptuktan sonra) mevcut internet durumunu hemen söyle: `internet-yok` ya da `internet-var`. Ekran yenilenince eski durumu hatırlamaz.
+- Her `kayit-bitti`'nin ardından `mesaj-iletildi` ya da `mesaj-hatasi` gönder. Hiçbiri gelmezse ekran 90 sn sonra "işleniyor"dan kendiliğinden çıkar (takılı kalmasın diye). İşlem süresi Pi'de ölçülünce bu süre ayarlanır.
 - Bilinmeyen olaylar ve bozuk JSON ekranda yok sayılır. Bağlantı koparsa ekran 3 sn'de bir yeniden bağlanır.
 - Ekran Pi'ye hiçbir şey göndermez.
+
+Örnek akışlar:
+```
+Normal:        kayit-basladi → kayit-bitti → mesaj-iletildi
+Konuşma yok:   kayit-basladi → ses-algilanamadi
+Gönderilemedi: kayit-basladi → kayit-bitti → mesaj-hatasi
+İnternet yok:  internet-yok  (buton basılsa da kayit-basladi gelmez)
+```
 
 ---
 
@@ -46,6 +57,7 @@ Bu sayfa iki arayüzün **ne gönderileceğini** anlatır. Biçimler kodda da ay
 - Adres: `https://homes.ieu.edu.tr/koguz/doorcast/api/` (geliştirmede `http://localhost:8000/`, `php -S localhost:8000 -t php`)
 - Her istekte başlık: `X-Api-Key: <gizli anahtar>` ve `Content-Type: application/json`. Anahtarı sunucudaki `config.local.php` belirler; **depoya yazılmaz**, Pi'deki yapılandırma dosyasında tutulur. (Yerel `php -S` geliştirmede anahtar `gelistirme-anahtari`.)
 - Hata kodları: `401` anahtar yanlış/yok · `503` sunucuda anahtar tanımlı değil · `422` geçersiz veri (ayrıntı `hata` alanında). Kalıcı hatada (401, 422) aynı isteği tekrarlamanın anlamı yok; ağ hatası ve 5xx'te tekrar dene.
+- **İnternet kontrolü:** "internet var" = **gerçek backend'e ulaşılabiliyor**. Bunun için herhangi bir hafif uca istek yeterli (örn. `GET /api/oturum-durumu.php`, 200 dönüyorsa var). Ayrı bir sağlık ucu gerekirse eklenir.
 
 ### a) Takvim linkini öğren — `GET pi/takvim-link.php`
 ```json
@@ -81,11 +93,11 @@ Eşleşme kuralı: başlığında **"Ders"** geçen → `derste` · **"Ofis saat
 - `gonderenAdi`: seste boş bırak (`""`), ad zaten konuşmanın içinde. `metin` en fazla 5000 karakter.
 - `ceviriDurumu`: `bekliyor` · `tamam` · `hata`.
 
-Önerilen akış:
-1. Kayıt bitince hemen `{ id, gonderenAdi: "", metin: "", ceviriDurumu: "bekliyor" }` gönder (ve ekrana `kayit-bitti` ile aynı `mesajId`'yi ver).
-2. whisper.cpp bitince **aynı id** ile `{ …, metin: "çeviri", ceviriDurumu: "tamam" }` gönder; başarılıysa ses dosyasını sil.
-3. Çeviri başarısızsa `ceviriDurumu: "hata"` gönder, ses dosyasını sakla ve yeniden dene.
-4. İnternet yoksa mesajları sırayla kuyruğa al, gelince **aynı id ile** gönder.
+Akış (WebSocket olaylarıyla birlikte):
+1. Kayıt bitince ekrana `kayit-bitti` (aynı `mesajId`) gönder. **Kayıtta konuşma yoksa** (VAD hiç konuşma bulmadıysa) PHP'ye **hiçbir şey gönderme**, ekrana `ses-algilanamadi` gönder.
+2. PHP'ye `{ id, gonderenAdi: "", metin: "", ceviriDurumu: "bekliyor" }` gönder.
+3. Çeviri (Vosk) bitince **aynı id** ile `{ …, metin: "çeviri", ceviriDurumu: "tamam" }` gönder. Çeviri başarısızsa `ceviriDurumu: "hata"` gönder (metin boş), sesi sakla ve sonra yeniden dene; mesaj sunucuya ulaştığı için bu durumda da **iletildi** sayılır.
+4. **Son POST başarılıysa** (`200` ya da `201`) ekrana `mesaj-iletildi` gönder, ses dosyasını sil (çeviri başarılıysa). **Herhangi bir POST başarısızsa** `mesaj-hatasi` gönder.
 
 ---
 
@@ -95,9 +107,10 @@ curl -H "X-Api-Key: gelistirme-anahtari" -H "Content-Type: application/json" ^
   -d "{\"tip\":\"derste\"}" http://localhost:8000/pi/durum-bildir.php
 ```
 
-## Birlikte netleştirilecekler
+## Netleştirilecekler
 1. WebSocket adresi/portu (`ws://localhost:8765` uygun mu?).
 2. ~~Şu an hiçbir etkinlik yokken ne bildirilecek?~~ **Karar: `musait`.**
-3. Kayıt butonu nasıl çalışacak? Ekranı etkilemez, `kayit-basladi` / `kayit-bitti` olayları aynı kalır. Öneri: **bir kez bas → kayıt başlar, tekrar bas → biter**; 60. saniyede Pi kendisi keser. (Basılı tutmak bir dakikaya kadar yorucu olur.) Donanım ekibiyle birlikte karar verilecek; sayaç ekranda 0'dan başlar.
-4. whisper.cpp nerede çalışacak (Pi'de mi, okul sunucusunda mı)? Hocadan cevap bekleniyor.
+3. ~~Kayıt butonu nasıl çalışacak?~~ **Karar: bas-bitir, en fazla 60 sn.**
+4. ~~Whisper nerede çalışacak?~~ Çeviri **Vosk** ile yapılıyor, yeri (Pi'de mi?) Emir doğrulayacak.
 5. Yeni Chromium sürümleri, https sayfanın `ws://localhost`'a bağlanmasında "yerel ağ erişimi" izni isteyebilir. Pi'de gerçek denemede bakılmalı (kiosk açılırken izin verilebilir).
+6. **İşlem süresi:** VAD, gürültü azaltma ve çeviri 60 sn'lik kayıtta Pi 4'te ne kadar sürüyor? "İşleniyor" ekranının süresi ve "alındı"nın zamanlaması buna göre ayarlanır.
