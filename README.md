@@ -96,11 +96,15 @@ Vite, `/koguz/doorcast/api` isteklerini otomatik olarak bu adrese yönlendirir (
 ### Sahte veri modu (PHP olmadan)
 
 `npm run dev` varsayılan olarak **sahte veriyle** çalışır: veri tarayıcının localStorage'ında durur,
-PHP gerekmez (üst barda "Sahte veri" etiketi görünür). Gerçek PHP'ye bağlanmak için:
+PHP gerekmez (üst barda "Sahte veri" etiketi görünür). Gerçek PHP'ye bağlanmak için proje klasöründe
+`.env.local` adlı bir dosya oluşturup içine şunu yaz (bu dosya repoya girmez), sonra `npm run dev`'i yeniden başlat:
 
 ```
-set VITE_SAHTE_API=0 && npm run dev
+VITE_SAHTE_API=0
 ```
+
+(Windows cmd'de `set VITE_SAHTE_API=0 && npm run dev` yazmak da çalışır, ama cmd değerin sonuna boşluk
+ekleyebildiği için `.env.local` daha güvenli. Üst barda "Sahte veri" etiketi çıkmıyorsa gerçek moddasın.)
 
 `npm run build` (üretim) her zaman gerçek PHP'yi kullanır (`.env.production`).
 Sahte mod için adres çubuğuna kısayol eklenebilir: `?sahte=sifirla` (tüm sahte veriyi sil, kurulum
@@ -119,7 +123,7 @@ gibi davranır ("bağlantı koptu" bandı), `?sahte=bagli` geri getirir. Gerçek
 
 Ekranlar veriyi sunucudan düzenli sorar (polling). Hoca 1–5 dakikanın yeterli olduğunu söylediği için
 varsayılan **60 sn** (`src/yoklama.ts`). Değiştirmek için `.env.production` içine `VITE_YOKLAMA_SN=300`
-(5 dakika) yazılır; geliştirirken hızlı görmek için `set VITE_YOKLAMA_SN=4 && npm run dev`.
+(5 dakika) yazılır; geliştirirken hızlı görmek için `.env.local` dosyasına `VITE_YOKLAMA_SN=4` yaz.
 Kendi yaptığın değişiklik (durum, duyuru, mesaj, ayar) hemen görünür, sekmeye dönünce de hemen yenilenir;
 bekleme yalnızca başkasının değişikliği içindir (örn. panelden seçilen durumun kapıda görünmesi ≤ 60 sn).
 Kapı ekranının kayıt ekranları (Pi olayları) yoklamayla değil WebSocket'le geldiği için anında görünür.

@@ -9,10 +9,10 @@ export type { GirisSonucu } from './apiTipleri'
 // fonksiyonları çağırır, hiçbir ekran doğrudan fetch yazmaz.
 //
 // Varsayılan olarak SAHTE veri kullanılır (PHP çalıştırmadan geliştirme için).
-// Gerçek PHP backend'e bağlanmak için VITE_SAHTE_API=0 verilir:
-//   Windows cmd:  set VITE_SAHTE_API=0 && npm run dev
+// Gerçek PHP backend'e bağlanmak için VITE_SAHTE_API=0 verilir. En güvenlisi proje klasöründe
+// .env.local dosyası oluşturup içine  VITE_SAHTE_API=0  yazmaktır (repoya girmez).
 // Üretim derlemesi (.env.production) gerçek backend'i kullanır.
-export const SAHTE_MOD = import.meta.env.VITE_SAHTE_API !== '0'
+export const SAHTE_MOD = __SAHTE_API__ // vite.config.ts'te kırpılıp sabit olarak verilir
 
 const api: ApiSurumu = SAHTE_MOD ? sahteApi : gercekApi
 

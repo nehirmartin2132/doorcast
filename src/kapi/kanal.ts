@@ -32,7 +32,7 @@ const OLAYLAR: string[] = [
 ]
 
 // Pi servisinin dinlediği adres. Geliştirmede / farklı portta VITE_PI_WS ile değiştirilebilir.
-const WS_ADRESI: string = import.meta.env.VITE_PI_WS ?? 'ws://localhost:8765'
+const WS_ADRESI: string = (import.meta.env.VITE_PI_WS ?? '').trim() || 'ws://localhost:8765'
 const YENIDEN_DENEME_MS = 3000
 
 function olayMi(veri: unknown): veri is KanalOlayi {
