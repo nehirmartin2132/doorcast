@@ -1,4 +1,4 @@
-import type { Ayarlar, Durum, Duyuru, Mesaj, TakvimDurumu } from './types'
+import type { Ayarlar, Durum, Duyuru, Mesaj, TakvimDurumu, TakvimLink } from './types'
 
 // Sunucudan (ya da sahte sürümden) gelen hata. `durum` HTTP kodudur
 // (403 = mesaj alma kapalı, 429 = çok fazla deneme gibi).
@@ -52,5 +52,7 @@ export interface ApiSurumu {
 
   // Takvim
   takvimGetir(): Promise<TakvimDurumu>
-  takvimLinkKaydet(icalLink: string): Promise<TakvimDurumu>
+  takvimLinkEkle(etiket: string, link: string): Promise<TakvimLink>
+  takvimLinkGuncelle(id: string, etiket: string, link: string): Promise<TakvimLink>
+  takvimLinkSil(id: string): Promise<void>
 }

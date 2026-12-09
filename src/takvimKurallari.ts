@@ -8,18 +8,21 @@ export interface EslesmeKurali {
 }
 
 export const ESLESME_KURALLARI: EslesmeKurali[] = [
-  { ornek: 'Başlığında “Ders” geçen etkinlik', sonuc: 'derste' },
-  { ornek: 'Başlığında “Ofis saati” geçen etkinlik', sonuc: 'musait' },
+  { ornek: 'Başlığı “Ders” ile başlayan etkinlik', sonuc: 'derste' },
+  { ornek: 'Başlığı “Lab” ile başlayan etkinlik', sonuc: 'derste' },
+  { ornek: 'Başlığı “Ofis saati” ile başlayan etkinlik', sonuc: 'musait' },
   { ornek: 'Diğer tüm etkinlikler', sonuc: 'mesgul' },
   { ornek: 'Tüm gün süren etkinlikler', sonuc: null },
 ]
 
-const kucuk = (s: string) => s.toLocaleLowerCase('tr')
+const kucuk = (s: string) => s.toLocaleLowerCase('tr').trimStart()
 
+// Anahtar kelime başlığın EN BAŞINDA aranır (içinde geçmesi yetmez), yoksa örn.
+// "ARIA-LAB" gibi bir araştırma laboratuvarı adı yanlışlıkla "Lab" dersiyle eşleşir.
 export function etkinlikDurumu(e: TakvimEtkinlik): DurumTipi | null {
   if (e.tumGun) return null
   const baslik = kucuk(e.baslik)
-  if (baslik.includes('ofis saati')) return 'musait'
-  if (baslik.includes('ders')) return 'derste'
+  if (baslik.startsWith('ofis saati')) return 'musait'
+  if (baslik.startsWith('ders') || baslik.startsWith('lab')) return 'derste'
   return 'mesgul'
 }

@@ -1,5 +1,5 @@
 import { ApiHatasi, type ApiSurumu, type GirisSonucu } from './apiTipleri'
-import type { Ayarlar, Durum, Duyuru, Mesaj, TakvimDurumu, TakvimEtkinlik } from './types'
+import type { Ayarlar, Durum, Duyuru, Mesaj, TakvimDurumu, TakvimEtkinlik, TakvimLink } from './types'
 
 // Sahte (mock) backend: veri tarayıcının localStorage'ında durur, PHP gerekmez.
 // Gerçek sunucuyla aynı davranışı taklit eder (alan hataları, hız sınırı,
@@ -16,6 +16,14 @@ const BAGLANMA_MS = 3000 // iCal "bağlanıyor" hali bu kadar sürer
 const DENEME_LIMITI = 5
 const DENEME_PENCERESI_MS = 5 * 60_000
 const KOPUK_ANAHTARI = 'doorcast-sahte-kopuk'
+const TAKVIM_LINK_SINIRI = 5
+
+interface SahteTakvimLinki {
+  id: string
+  etiket: string
+  link: string
+  eklenmeZamani: number // "bağlanıyor" süresinin başlangıcı; link değişince sıfırlanır
+}
 
 interface Depo {
   hesap: { eposta: string; sifre: string } | null
@@ -25,7 +33,7 @@ interface Depo {
   ayarlar: Ayarlar
   duyurular: Duyuru[]
   mesajlar: Mesaj[]
-  takvim: { icalLink: string; baglanmaZamani: number | null }
+  takvim: { icalLinkler: SahteTakvimLinki[] }
 }
 
 const dkOnce = (dk: number) => new Date(Date.now() - dk * 60_000).toISOString()
@@ -52,7 +60,7 @@ function varsayilanDepo(): Depo {
       { id: 'm1', kaynak: 'form', gonderenAdi: 'Ayşe Demir', metin: 'Hocam, bitirme projesi için randevu almak istiyorum.', tarih: dkOnce(25), okundu: false },
       { id: 'm2', kaynak: 'ses', gonderenAdi: '', metin: 'Merhaba hocam, ben Can Yılmaz, ödev teslimi hakkında görüşmek istiyorum.', ceviriDurumu: 'tamam', tarih: dkOnce(180), okundu: true },
     ],
-    takvim: { icalLink: '', baglanmaZamani: null },
+    takvim: { icalLinkler: [] },
   }
 }
 
@@ -130,7 +138,9 @@ function haftaBaslangici(tarih: Date): Date {
   return d
 }
 
-function sahteEtkinlikler(): TakvimEtkinlik[] {
+// bagliLinkIdleri: birden fazla takvim bağlıysa etkinlikler sırayla onlara dağıtılır
+// (Takvim sayfasındaki "hangi takvimden geldi" etiketini denemek için).
+function sahteEtkinlikler(bagliLinkIdleri: string[]): TakvimEtkinlik[] {
   const sonuc: TakvimEtkinlik[] = []
   const bu = haftaBaslangici(new Date())
   const sablon: { gun: number; bas: [number, number]; son: [number, number]; baslik: string; tumGun?: boolean }[] = [
@@ -155,25 +165,31 @@ function sahteEtkinlikler(): TakvimEtkinlik[] {
         baslangic: baslangic.toISOString(),
         bitis: bitis.toISOString(),
         tumGun: s.tumGun,
+        kaynakId: bagliLinkIdleri.length > 0 ? bagliLinkIdleri[i % bagliLinkIdleri.length] : undefined,
       })
     })
   }
   return sonuc
 }
 
-function takvimDurumu(d: Depo): TakvimDurumu {
-  const { icalLink, baglanmaZamani } = d.takvim
-  if (!icalLink) return { icalLink: '', esitlemeDurumu: 'baglanmadi', etkinlikler: [] }
-  const gecen = baglanmaZamani ? Date.now() - baglanmaZamani : BAGLANMA_MS
-  if (gecen < BAGLANMA_MS) return { icalLink, esitlemeDurumu: 'baglaniyor', etkinlikler: [] }
+function linkDurumuHesapla(l: SahteTakvimLinki): TakvimLink {
+  const gecen = Date.now() - l.eklenmeZamani
   // Test için: linkte "hata" geçiyorsa eşitleme başarısız olur.
-  if (icalLink.toLowerCase().includes('hata')) return { icalLink, esitlemeDurumu: 'esitlenemedi', etkinlikler: [] }
+  const durum = gecen < BAGLANMA_MS ? 'baglaniyor' : l.link.toLowerCase().includes('hata') ? 'esitlenemedi' : 'bagli'
   return {
-    icalLink,
-    esitlemeDurumu: 'bagli',
-    sonEsitleme: new Date((baglanmaZamani ?? Date.now()) + BAGLANMA_MS).toISOString(),
-    etkinlikler: sahteEtkinlikler(),
+    id: l.id,
+    etiket: l.etiket,
+    link: l.link,
+    durum,
+    sonEsitleme: durum === 'bagli' ? new Date(l.eklenmeZamani + BAGLANMA_MS).toISOString() : null,
   }
+}
+
+function takvimDurumu(d: Depo): TakvimDurumu {
+  const icalLinkler = d.takvim.icalLinkler.map(linkDurumuHesapla)
+  const bagliIdler = icalLinkler.filter((l) => l.durum === 'bagli').map((l) => l.id)
+  const etkinlikler = bagliIdler.length > 0 ? sahteEtkinlikler(bagliIdler) : []
+  return { icalLinkler, etkinlikler }
 }
 
 export const sahteApi: ApiSurumu = {
@@ -305,11 +321,36 @@ export const sahteApi: ApiSurumu = {
 
   // ---- Takvim ----
   takvimGetir: async () => bekle(takvimDurumu(depo())),
-  takvimLinkKaydet: async (icalLink) => {
+  takvimLinkEkle: async (etiket, link) => {
     const d = depo()
-    const link = icalLink.trim()
-    d.takvim = { icalLink: link, baglanmaZamani: link ? Date.now() : null }
+    const temizLink = link.trim()
+    if (!temizLink) throw new ApiHatasi('Geçerli bir takvim adresi girilmeli', 422)
+    if (d.takvim.icalLinkler.length >= TAKVIM_LINK_SINIRI) {
+      throw new ApiHatasi(`En fazla ${TAKVIM_LINK_SINIRI} takvim linki eklenebilir`, 422)
+    }
+    const yeni: SahteTakvimLinki = { id: `tl${Date.now()}`, etiket: etiket.trim(), link: temizLink, eklenmeZamani: Date.now() }
+    d.takvim.icalLinkler.push(yeni)
     yaz(d)
-    return bekle(takvimDurumu(d))
+    return bekle(linkDurumuHesapla(yeni))
+  },
+  takvimLinkGuncelle: async (id, etiket, link) => {
+    const d = depo()
+    const hedef = d.takvim.icalLinkler.find((l) => l.id === id)
+    if (!hedef) throw new ApiHatasi('Takvim linki bulunamadı', 404)
+    const temizLink = link.trim()
+    if (!temizLink) throw new ApiHatasi('Geçerli bir takvim adresi girilmeli', 422)
+    hedef.etiket = etiket.trim()
+    if (hedef.link !== temizLink) {
+      hedef.link = temizLink
+      hedef.eklenmeZamani = Date.now()
+    }
+    yaz(d)
+    return bekle(linkDurumuHesapla(hedef))
+  },
+  takvimLinkSil: async (id) => {
+    const d = depo()
+    d.takvim.icalLinkler = d.takvim.icalLinkler.filter((l) => l.id !== id)
+    yaz(d)
+    await bekle(null)
   },
 }

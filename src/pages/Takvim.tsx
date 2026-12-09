@@ -1,5 +1,6 @@
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
+import DeleteIcon from '@mui/icons-material/Delete'
 import {
   Alert,
   Box,
@@ -12,19 +13,27 @@ import {
   DialogContent,
   DialogTitle,
   IconButton,
-  LinearProgress,
   Switch,
   TextField,
   Typography,
 } from '@mui/material'
 import { useState } from 'react'
-import { ayarlarGetir, ayarlarGuncelle, takvimGetir, takvimLinkKaydet } from '../api'
+import { ayarlarGetir, ayarlarGuncelle, takvimGetir, takvimLinkEkle, takvimLinkGuncelle, takvimLinkSil } from '../api'
 import { DurumRozeti } from '../components/DurumRozeti'
 import { BosDurum, Yukleniyor } from '../components/Durumlar'
 import { saatFormatla, tarihSaatFormatla } from '../format'
 import { usePolling } from '../hooks'
 import { ESLESME_KURALLARI, etkinlikDurumu } from '../takvimKurallari'
-import type { EsitlemeDurumu, TakvimDurumu, TakvimEtkinlik } from '../types'
+import {
+  takvimGenelDurumu,
+  takvimKaynakEtiketleri,
+  type EsitlemeDurumu,
+  type TakvimDurumu,
+  type TakvimEtkinlik,
+  type TakvimLink,
+} from '../types'
+
+const TAKVIM_LINK_SINIRI = 5
 
 const BAGLANTI_ETIKETI: Record<EsitlemeDurumu, { metin: string; renk: 'default' | 'info' | 'success' | 'error' }> = {
   baglanmadi: { metin: 'Bağlı değil', renk: 'default' },
@@ -64,12 +73,155 @@ function linkiKisalt(link: string): string {
   return link.length <= 48 ? link : `${link.slice(0, 32)}…${link.slice(-10)}`
 }
 
-function BaglantiKarti({ takvim, yukleniyor, yenile }: { takvim: TakvimDurumu | null; yukleniyor: boolean; yenile: () => Promise<void> }) {
-  const [duzenleme, setDuzenleme] = useState(false)
-  const [link, setLink] = useState('')
-  const [kaldirOnayi, setKaldirOnayi] = useState(false)
+// Bir takvim linki eklerken/düzenlerken kullanılan ortak form (etiket + gizli adres).
+function TakvimLinkFormu({
+  baslangicEtiket = '',
+  baslangicLink = '',
+  gonderMetni,
+  gonder,
+  vazgec,
+  kaydediliyor,
+}: {
+  baslangicEtiket?: string
+  baslangicLink?: string
+  gonderMetni: string
+  gonder: (etiket: string, link: string) => Promise<void>
+  vazgec: () => void
+  kaydediliyor: boolean
+}) {
+  const [etiket, setEtiket] = useState(baslangicEtiket)
+  const [adres, setAdres] = useState(baslangicLink)
   const [hata, setHata] = useState<string | null>(null)
+  const linkHatasi = adres.length > 0 && !linkGecerli(adres) ? 'https:// ile başlayan geçerli bir adres girin' : null
+
+  return (
+    <Box sx={{ py: 1.5, borderTop: 1, borderColor: 'divider', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+      {hata && <Alert severity="error">{hata}</Alert>}
+      <TextField
+        label="Etiket"
+        placeholder="Örn. CE Bölüm Takvimi"
+        value={etiket}
+        onChange={(e) => setEtiket(e.target.value)}
+        fullWidth
+        slotProps={{ htmlInput: { maxLength: 80 } }}
+      />
+      <TextField
+        label="iCal biçiminde gizli adres"
+        placeholder="https://calendar.google.com/calendar/ical/..."
+        value={adres}
+        onChange={(e) => setAdres(e.target.value)}
+        error={!!linkHatasi}
+        helperText={
+          linkHatasi ?? 'Google Takvim → Ayarlar → Takvimi entegre et → “iCal biçiminde gizli adres”. Bu adresi kimseyle paylaşmayın.'
+        }
+        fullWidth
+      />
+      <Box sx={{ display: 'flex', gap: 1 }}>
+        <Button
+          variant="contained"
+          disabled={!linkGecerli(adres) || kaydediliyor}
+          onClick={async () => {
+            setHata(null)
+            try {
+              await gonder(etiket, adres)
+            } catch (e) {
+              setHata(e instanceof Error ? e.message : 'Kaydedilemedi')
+            }
+          }}
+        >
+          {gonderMetni}
+        </Button>
+        <Button onClick={vazgec}>Vazgeç</Button>
+      </Box>
+    </Box>
+  )
+}
+
+function TakvimLinkSatiri({
+  link,
+  duzenleniyor,
+  baslaDuzenle,
+  vazgec,
+  kaydet,
+  silmeyeBaslat,
+  kaydediliyor,
+}: {
+  link: TakvimLink
+  duzenleniyor: boolean
+  baslaDuzenle: () => void
+  vazgec: () => void
+  kaydet: (etiket: string, link: string) => Promise<void>
+  silmeyeBaslat: () => void
+  kaydediliyor: boolean
+}) {
+  if (duzenleniyor) {
+    return (
+      <TakvimLinkFormu
+        baslangicEtiket={link.etiket}
+        baslangicLink={link.link}
+        gonderMetni="Kaydet"
+        gonder={kaydet}
+        vazgec={vazgec}
+        kaydediliyor={kaydediliyor}
+      />
+    )
+  }
+
+  const etiket = BAGLANTI_ETIKETI[link.durum]
+  return (
+    <Box
+      onClick={baslaDuzenle}
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 1,
+        py: 1.25,
+        borderTop: 1,
+        borderColor: 'divider',
+        cursor: 'pointer',
+        flexWrap: 'wrap',
+      }}
+    >
+      <Box sx={{ minWidth: 0 }}>
+        <Typography sx={{ fontWeight: 600, wordBreak: 'break-word' }}>{link.etiket || linkiKisalt(link.link)}</Typography>
+        {link.durum === 'bagli' && link.sonEsitleme && (
+          <Typography variant="caption" color="text.secondary">
+            Son eşitleme: {tarihSaatFormatla(link.sonEsitleme)}
+          </Typography>
+        )}
+      </Box>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Chip label={etiket.metin} color={etiket.renk} size="small" />
+        <IconButton
+          aria-label="Takvim linkini sil"
+          size="small"
+          onClick={(e) => {
+            e.stopPropagation()
+            silmeyeBaslat()
+          }}
+        >
+          <DeleteIcon fontSize="small" />
+        </IconButton>
+      </Box>
+    </Box>
+  )
+}
+
+function TakvimLinkleriKarti({
+  takvim,
+  yukleniyor,
+  yenile,
+}: {
+  takvim: TakvimDurumu | null
+  yukleniyor: boolean
+  yenile: () => Promise<void>
+}) {
+  const [duzenlenenId, setDuzenlenenId] = useState<string | null>(null)
+  const [ekleniyor, setEkleniyor] = useState(false)
+  const [silinecekId, setSilinecekId] = useState<string | null>(null)
   const [kaydediliyor, setKaydediliyor] = useState(false)
+  const [siliniyor, setSiliniyor] = useState(false)
 
   if (yukleniyor || !takvim) {
     return (
@@ -81,124 +233,91 @@ function BaglantiKarti({ takvim, yukleniyor, yenile }: { takvim: TakvimDurumu | 
     )
   }
 
-  const durum = takvim.esitlemeDurumu
-  const etiket = BAGLANTI_ETIKETI[durum]
-  const girisGoster = duzenleme || durum === 'baglanmadi'
-  const linkHatasi = link.length > 0 && !linkGecerli(link) ? 'https:// ile başlayan geçerli bir adres girin' : null
+  const linkSayisi = takvim.icalLinkler.length
+  const eklenebilir = linkSayisi < TAKVIM_LINK_SINIRI
 
-  async function kaydet(yeniLink: string) {
+  async function satirKaydet(id: string, etiket: string, link: string) {
     setKaydediliyor(true)
-    setHata(null)
     try {
-      await takvimLinkKaydet(yeniLink)
+      await takvimLinkGuncelle(id, etiket, link)
       await yenile()
-      setDuzenleme(false)
-      setLink('')
-    } catch (e) {
-      setHata(e instanceof Error ? e.message : 'Takvim bağlantısı kaydedilemedi')
+      setDuzenlenenId(null)
     } finally {
       setKaydediliyor(false)
     }
   }
 
+  async function yeniKaydet(etiket: string, link: string) {
+    setKaydediliyor(true)
+    try {
+      await takvimLinkEkle(etiket, link)
+      await yenile()
+      setEkleniyor(false)
+    } finally {
+      setKaydediliyor(false)
+    }
+  }
+
+  async function sil() {
+    if (!silinecekId) return
+    setSiliniyor(true)
+    try {
+      await takvimLinkSil(silinecekId)
+      await yenile()
+      setSilinecekId(null)
+    } finally {
+      setSiliniyor(false)
+    }
+  }
+
   return (
     <Card variant="outlined">
-      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
           <Typography variant="overline" color="text.secondary">
             Google Takvim
           </Typography>
-          <Chip label={etiket.metin} color={etiket.renk} size="small" />
+          <Typography variant="caption" color="text.secondary">
+            {linkSayisi}/{TAKVIM_LINK_SINIRI}
+          </Typography>
         </Box>
 
-        {hata && <Alert severity="error">{hata}</Alert>}
-
-        {durum === 'baglaniyor' && (
-          <Box>
-            <LinearProgress />
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              Takvime bağlanılıyor, etkinlikler birazdan gelecek.
-            </Typography>
-          </Box>
+        {linkSayisi === 0 && !ekleniyor && (
+          <BosDurum baslik="Henüz takvim bağlı değil" aciklama="Gizli adresi ekleyince kapıdaki durum otomatik belirlenir." />
         )}
 
-        {durum === 'esitlenemedi' && (
-          <Alert severity="error">
-            Takvim eşitlenemedi. Gizli adresi kontrol edin; sorun sürerse bağlantıyı değiştirin.
-          </Alert>
-        )}
+        {takvim.icalLinkler.map((l) => (
+          <TakvimLinkSatiri
+            key={l.id}
+            link={l}
+            duzenleniyor={duzenlenenId === l.id}
+            baslaDuzenle={() => setDuzenlenenId(l.id)}
+            vazgec={() => setDuzenlenenId(null)}
+            kaydet={(etiket, link) => satirKaydet(l.id, etiket, link)}
+            silmeyeBaslat={() => setSilinecekId(l.id)}
+            kaydediliyor={kaydediliyor}
+          />
+        ))}
 
-        {durum === 'bagli' && takvim.sonEsitleme && (
-          <Typography variant="body2" color="text.secondary">
-            Son eşitleme: {tarihSaatFormatla(takvim.sonEsitleme)}
-          </Typography>
-        )}
-
-        {girisGoster ? (
-          <>
-            <TextField
-              label="iCal biçiminde gizli adres"
-              placeholder="https://calendar.google.com/calendar/ical/..."
-              value={link}
-              onChange={(e) => setLink(e.target.value)}
-              error={!!linkHatasi}
-              helperText={
-                linkHatasi ?? 'Google Takvim → Ayarlar → Takvimi entegre et → “iCal biçiminde gizli adres”. Bu adresi kimseyle paylaşmayın.'
-              }
-              fullWidth
-            />
-            <Box sx={{ display: 'flex', gap: 1 }}>
-              <Button variant="contained" onClick={() => kaydet(link)} disabled={!linkGecerli(link) || kaydediliyor}>
-                {durum === 'baglanmadi' ? 'Bağla' : 'Kaydet'}
-              </Button>
-              {durum !== 'baglanmadi' && (
-                <Button
-                  onClick={() => {
-                    setDuzenleme(false)
-                    setLink('')
-                  }}
-                >
-                  Vazgeç
-                </Button>
-              )}
-            </Box>
-          </>
+        {ekleniyor ? (
+          <TakvimLinkFormu gonderMetni="Ekle" gonder={yeniKaydet} vazgec={() => setEkleniyor(false)} kaydediliyor={kaydediliyor} />
         ) : (
-          <>
-            <Typography variant="body2" sx={{ wordBreak: 'break-all' }}>
-              {linkiKisalt(takvim.icalLink)}
-            </Typography>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-              <Button variant="outlined" onClick={() => setDuzenleme(true)}>
-                Bağlantıyı değiştir
-              </Button>
-              {durum === 'esitlenemedi' && (
-                <Button onClick={() => kaydet(takvim.icalLink)} disabled={kaydediliyor}>
-                  Tekrar dene
-                </Button>
-              )}
-              <Button color="error" onClick={() => setKaldirOnayi(true)}>
-                Bağlantıyı kaldır
-              </Button>
-            </Box>
-          </>
+          eklenebilir && (
+            <Button sx={{ alignSelf: 'flex-start', mt: 1 }} onClick={() => setEkleniyor(true)}>
+              + Takvim ekle
+            </Button>
+          )
         )}
       </CardContent>
 
-      <Dialog open={kaldirOnayi} onClose={() => setKaldirOnayi(false)}>
+      <Dialog open={!!silinecekId} onClose={() => setSilinecekId(null)}>
         <DialogTitle>Takvim bağlantısı kaldırılsın mı?</DialogTitle>
         <DialogContent>
-          <Typography>Kaldırırsanız kapıdaki durum takvimden otomatik belirlenmez, yalnızca sizin seçtiğiniz durum görünür.</Typography>
+          <Typography>Kaldırırsanız bu takvimdeki etkinlikler kapıdaki durumu artık etkilemez.</Typography>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setKaldirOnayi(false)}>Vazgeç</Button>
-          <Button
-            color="error"
-            onClick={async () => {
-              setKaldirOnayi(false)
-              await kaydet('')
-            }}
-          >
+          <Button onClick={() => setSilinecekId(null)}>Vazgeç</Button>
+          <Button color="error" onClick={sil} disabled={siliniyor}>
             Kaldır
           </Button>
         </DialogActions>
@@ -242,7 +361,15 @@ function OtomatikDurumKarti() {
   )
 }
 
-function HaftalikListe({ etkinlikler, bugun }: { etkinlikler: TakvimEtkinlik[]; bugun: Date }) {
+function HaftalikListe({
+  etkinlikler,
+  bugun,
+  kaynakEtiketleri,
+}: {
+  etkinlikler: TakvimEtkinlik[]
+  bugun: Date
+  kaynakEtiketleri: Record<string, string>
+}) {
   const [hafta, setHafta] = useState(() => haftaBaslangici(bugun))
   const buHafta = ayniGun(hafta, haftaBaslangici(bugun))
 
@@ -303,6 +430,7 @@ function HaftalikListe({ etkinlikler, bugun }: { etkinlikler: TakvimEtkinlik[]; 
                   </Box>
                   {liste.map((e) => {
                     const kapidaki = etkinlikDurumu(e)
+                    const kaynakEtiketi = e.kaynakId ? kaynakEtiketleri[e.kaynakId] : undefined
                     return (
                       <Box
                         key={e.id}
@@ -312,9 +440,12 @@ function HaftalikListe({ etkinlikler, bugun }: { etkinlikler: TakvimEtkinlik[]; 
                           <Typography variant="body2" sx={{ fontWeight: 600 }}>
                             {e.baslik}
                           </Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            {e.tumGun ? 'Tüm gün' : `${saatFormatla(e.baslangic)} – ${saatFormatla(e.bitis)}`}
-                          </Typography>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                            <Typography variant="caption" color="text.secondary">
+                              {e.tumGun ? 'Tüm gün' : `${saatFormatla(e.baslangic)} – ${saatFormatla(e.bitis)}`}
+                            </Typography>
+                            {kaynakEtiketi && <Chip label={kaynakEtiketi} size="small" variant="outlined" sx={{ height: 18, fontSize: 11 }} />}
+                          </Box>
                         </Box>
                         {kapidaki ? (
                           <DurumRozeti tip={kapidaki} />
@@ -340,14 +471,19 @@ function Etkinlikler({ takvim, yukleniyor }: { takvim: TakvimDurumu | null; yukl
   const [bugun] = useState(() => new Date())
 
   if (yukleniyor || !takvim) return null
-  if (takvim.esitlemeDurumu === 'bagli') return <HaftalikListe etkinlikler={takvim.etkinlikler} bugun={bugun} />
+  const genelDurum = takvimGenelDurumu(takvim.icalLinkler)
+  if (genelDurum === 'bagli') {
+    return (
+      <HaftalikListe etkinlikler={takvim.etkinlikler} bugun={bugun} kaynakEtiketleri={takvimKaynakEtiketleri(takvim.icalLinkler)} />
+    )
+  }
 
   const bos =
-    takvim.esitlemeDurumu === 'baglaniyor'
+    genelDurum === 'baglaniyor'
       ? { baslik: 'Takvime bağlanılıyor', aciklama: 'Bağlantı kurulunca bu haftanın etkinlikleri burada görünür.' }
-      : takvim.esitlemeDurumu === 'esitlenemedi'
+      : genelDurum === 'esitlenemedi'
         ? { baslik: 'Etkinlikler alınamadı', aciklama: 'Takvim eşitlenemediği için etkinlik listesi gösterilemiyor.' }
-        : { baslik: 'Takvim henüz bağlı değil', aciklama: 'Gizli adresi girip bağlayınca etkinlikler ve kapıdaki karşılıkları burada görünür.' }
+        : { baslik: 'Takvim henüz bağlı değil', aciklama: 'Gizli adresi ekleyip bağlayınca etkinlikler ve kapıdaki karşılıkları burada görünür.' }
   return (
     <Card variant="outlined">
       <CardContent>
@@ -388,7 +524,7 @@ export function Takvim() {
   const { veri, yukleniyor, yenile } = usePolling(takvimGetir)
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <BaglantiKarti takvim={veri} yukleniyor={yukleniyor} yenile={yenile} />
+      <TakvimLinkleriKarti takvim={veri} yukleniyor={yukleniyor} yenile={yenile} />
       <OtomatikDurumKarti />
       <Etkinlikler takvim={veri} yukleniyor={yukleniyor} />
       <KurallarKarti />

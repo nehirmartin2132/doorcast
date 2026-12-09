@@ -4,7 +4,7 @@ import { ayarlarGetir, takvimGetir } from '../api'
 import { saatFormatla } from '../format'
 import { usePolling, useSimdi } from '../hooks'
 import { etkinlikDurumu } from '../takvimKurallari'
-import type { TakvimEtkinlik } from '../types'
+import { takvimGenelDurumu, takvimKaynakEtiketleri, type TakvimEtkinlik } from '../types'
 import { DurumRozeti } from './DurumRozeti'
 import { BosDurum, Yukleniyor } from './Durumlar'
 
@@ -32,6 +32,8 @@ export function BugunTakvimKarti() {
     </Button>
   )
 
+  const genelDurum = takvim ? takvimGenelDurumu(takvim.icalLinkler) : null
+
   let icerik: React.ReactNode
   if (yukleniyor) {
     icerik = <Yukleniyor />
@@ -39,16 +41,16 @@ export function BugunTakvimKarti() {
     icerik = (
       <BosDurum baslik="Takvim bilgisi alınamadı" aciklama={ardisikHata > 0 ? 'Sunucuya ulaşılamıyor, birazdan tekrar denenecek.' : undefined} />
     )
-  } else if (takvim.esitlemeDurumu === 'baglanmadi') {
+  } else if (genelDurum === 'baglanmadi') {
     icerik = (
       <Box sx={{ textAlign: 'center' }}>
         <BosDurum baslik="Takvim bağlı değil" aciklama="Google Takvim’i bağlayınca bugünün etkinlikleri ve kapıdaki karşılıkları burada görünür." />
         {takvimeGit}
       </Box>
     )
-  } else if (takvim.esitlemeDurumu === 'baglaniyor') {
+  } else if (genelDurum === 'baglaniyor') {
     icerik = <BosDurum baslik="Takvime bağlanılıyor" aciklama="Bağlantı kurulunca bugünün etkinlikleri burada görünür." />
-  } else if (takvim.esitlemeDurumu === 'esitlenemedi') {
+  } else if (genelDurum === 'esitlenemedi') {
     icerik = (
       <Box sx={{ textAlign: 'center' }}>
         <BosDurum baslik="Takvim eşitlenemedi" aciklama="Etkinlikler alınamadı. Gizli adresi kontrol edin." />
@@ -57,6 +59,7 @@ export function BugunTakvimKarti() {
     )
   } else {
     const liste = bugununEtkinlikleri(takvim.etkinlikler, simdi)
+    const kaynakEtiketleri = takvimKaynakEtiketleri(takvim.icalLinkler)
     icerik =
       liste.length === 0 ? (
         <BosDurum baslik="Bugün etkinlik yok" />
@@ -68,6 +71,7 @@ export function BugunTakvimKarti() {
             const surerken = !e.tumGun && baslangic <= simdi && simdi < bitis
             const bitti = !e.tumGun && bitis <= simdi
             const kapidaki = etkinlikDurumu(e)
+            const kaynakEtiketi = e.kaynakId ? kaynakEtiketleri[e.kaynakId] : undefined
             return (
               <Box
                 key={e.id}
@@ -90,9 +94,12 @@ export function BugunTakvimKarti() {
                     </Typography>
                     {surerken && <Chip label="Şimdi" size="small" color="primary" />}
                   </Box>
-                  <Typography variant="caption" color="text.secondary">
-                    {e.tumGun ? 'Tüm gün' : `${saatFormatla(e.baslangic)} – ${saatFormatla(e.bitis)}`}
-                  </Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                    <Typography variant="caption" color="text.secondary">
+                      {e.tumGun ? 'Tüm gün' : `${saatFormatla(e.baslangic)} – ${saatFormatla(e.bitis)}`}
+                    </Typography>
+                    {kaynakEtiketi && <Chip label={kaynakEtiketi} size="small" variant="outlined" sx={{ height: 18, fontSize: 11 }} />}
+                  </Box>
                 </Box>
                 {kapidaki ? <DurumRozeti tip={kapidaki} /> : <Chip label="Yok sayılır" size="small" variant="outlined" />}
               </Box>
@@ -114,7 +121,7 @@ export function BugunTakvimKarti() {
           <Typography variant="overline" color="text.secondary">
             Bugün · takvimden
           </Typography>
-          {takvim?.esitlemeDurumu === 'bagli' && takvimeGit}
+          {genelDurum === 'bagli' && takvimeGit}
         </Box>
         {icerik}
       </CardContent>

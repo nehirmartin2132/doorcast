@@ -21,7 +21,7 @@ import { ApiHatasi, ayarlarGetir, ayarlarGuncelle, hesapEpostasi, sifreDegistir,
 import { Yukleniyor } from '../components/Durumlar'
 import { SifreAlani } from '../components/SifreAlani'
 import { usePolling } from '../hooks'
-import type { Ayarlar as AyarlarTipi, EsitlemeDurumu } from '../types'
+import { takvimGenelDurumu, type Ayarlar as AyarlarTipi, type EsitlemeDurumu } from '../types'
 
 const TAKVIM_ETIKETI: Record<EsitlemeDurumu, { metin: string; renk: 'default' | 'info' | 'success' | 'error' }> = {
   baglanmadi: { metin: 'Bağlı değil', renk: 'default' },
@@ -191,7 +191,7 @@ export function Ayarlar() {
     }
   }
 
-  const takvimEtiketi = takvim ? TAKVIM_ETIKETI[takvim.esitlemeDurumu] : null
+  const takvimEtiketi = takvim ? TAKVIM_ETIKETI[takvimGenelDurumu(takvim.icalLinkler)] : null
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, pb: degisti ? 10 : 0 }}>

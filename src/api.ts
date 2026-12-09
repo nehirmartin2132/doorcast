@@ -41,4 +41,6 @@ export const ayarlarGetir = api.ayarlarGetir
 export const ayarlarGuncelle = api.ayarlarGuncelle
 
 export const takvimGetir = api.takvimGetir
-export const takvimLinkKaydet = api.takvimLinkKaydet
+export const takvimLinkEkle = api.takvimLinkEkle
+export const takvimLinkGuncelle = api.takvimLinkGuncelle
+export const takvimLinkSil = api.takvimLinkSil

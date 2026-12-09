@@ -1,6 +1,6 @@
 # doorCast · Pi servisi sözleşmesi
 
-_Son güncelleme: 8 Aralık 2026. Hem Pi servisi (Python) hem web tarafı bu dosyaya göre yazılır; biçim değişecekse önce bu dosya PR ile güncellenir._
+_Son güncelleme: 9 Aralık 2026. Hem Pi servisi (Python) hem web tarafı bu dosyaya göre yazılır; biçim değişecekse önce bu dosya PR ile güncellenir._
 
 Pi 4'te iki ayrı program çalışıyor ve birbirini görmüyor:
 
@@ -59,20 +59,28 @@ Gönderilemedi: kayit-basladi → kayit-bitti → mesaj-hatasi
 - Hata kodları: `401` anahtar yanlış/yok · `503` sunucuda anahtar tanımlı değil · `422` geçersiz veri (ayrıntı `hata` alanında). Kalıcı hatada (401, 422) aynı isteği tekrarlamanın anlamı yok; ağ hatası ve 5xx'te tekrar dene.
 - **İnternet kontrolü:** "internet var" = **gerçek backend'e ulaşılabiliyor**. Bunun için herhangi bir hafif uca istek yeterli (örn. `GET /api/oturum-durumu.php`, 200 dönüyorsa var). Ayrı bir sağlık ucu gerekirse eklenir.
 
-### a) Takvim linkini öğren — `GET pi/takvim-link.php`
+### a) Takvim linklerini öğren — `GET pi/takvim-link.php`
 ```json
-{ "icalLink": "https://calendar.google.com/…/basic.ics", "otomatikDurum": true }
+{
+  "icalLink": "https://calendar.google.com/…/basic.ics",
+  "icalLinkler": [
+    { "id": "a1b2c3d4e5f6", "etiket": "Kendi takvimim", "link": "https://calendar.google.com/…/basic.ics" },
+    { "id": "f6e5d4c3b2a1", "etiket": "CE Bölüm Takvimi", "link": "https://calendar.google.com/…/other.ics" }
+  ],
+  "otomatikDurum": true
+}
 ```
-Hoca linki panele yapıştırır. `icalLink` boşsa takvim bağlı değildir; `otomatikDurum` false ise durum bildirmen gerekmez.
+Hoca Ayarlar'dan en fazla **5** gizli adres ekleyebilir (kendi takvimi, doorCast ders programı, CE bölüm takvimi gibi). Hepsini çekip birleştir (aynı etkinlik iki takvimde de varsa iCal `UID`'ine göre tek say). `icalLinkler` boşsa hiçbir takvim bağlı değildir. `icalLink` (tekil) alanı yalnızca geriye uyumluluk için durur ve ilk linkle aynıdır — yeni kodda `icalLinkler`'i kullan. `otomatikDurum` false ise durum bildirmen gerekmez.
 
 ### b) Etkinlikleri yaz — `POST pi/takvim-onizleme.php`
 ```json
 { "etkinlikler": [
   { "id": "abc", "baslik": "FENG 497 Dersi", "baslangic": "2026-11-25T09:00:00+03:00",
-    "bitis": "2026-11-25T10:30:00+03:00", "tumGun": false }
+    "bitis": "2026-11-25T10:30:00+03:00", "tumGun": false, "kaynakId": "a1b2c3d4e5f6" }
 ] }
 ```
 - En fazla 500 etkinlik, `baslik` en fazla 200 karakter, zamanlar ISO 8601. Bu hocanın panelindeki haftalık listeyi doldurur.
+- `kaynakId` **isteğe bağlıdır**: (a)'daki `icalLinkler[].id`'den biri. Gönderirsen hoca Takvim sayfasında etkinliğin hangi takvimden geldiğini görür; göndermezsen gösterilmez, başka bir şey bozulmaz. Birden fazla takvim bağlıyken birleştirirken hangi etkinliğin hangi linkten geldiğini biliyorsan eklemen önerilir.
 - iCal'i çekemediysen: `{ "hata": true }` gönder (panelde "Eşitlenemedi" görünür).
 
 ### c) Şu anki durumu bildir — `POST pi/durum-bildir.php`
@@ -81,7 +89,7 @@ Hoca linki panele yapıştırır. `icalLink` boşsa takvim bağlı değildir; `o
 ```
 `tip`: `musait` · `mesgul` · `derste` · `ofiste_degil`. Cevap: `{ "uygulandi": true }` ya da `{ "uygulandi": false, "sebep": "…" }`.
 
-Eşleşme kuralı: başlığında **"Ders"** geçen → `derste` · **"Ofis saati"** geçen → `musait` · diğer etkinlikler → `mesgul` · **tüm gün** etkinlikleri yok sayılır. **Şu an yok sayılmayan hiçbir etkinlik yoksa `musait` bildir** (karar verildi).
+Eşleşme kuralı: anahtar kelime başlığın **en başında** aranır (içinde geçmesi yetmez — örn. "ARIA-LAB" başlığı "Lab" ile başlamadığı için eşleşmez). Başlık **"Ders"** ya da **"Lab"** ile başlıyorsa → `derste` · **"Ofis saati"** ile başlıyorsa → `musait` · diğer etkinlikler → `mesgul` · **tüm gün** etkinlikleri yok sayılır. **Şu an yok sayılmayan hiçbir etkinlik yoksa `musait` bildir** (karar verildi).
 
 `uygulandi: false` hata değildir: hoca durumu elle seçtiyse (bitiş saatine kadar, bitiş yoksa kendisi değiştirene kadar) PHP onu korur ve seninkini uygulamaz. Yine de bildirmeye devam et; elle durum bitince PHP son bildirdiğin durumu kullanır. Birkaç dakikada bir bildirmek yeterli.
 

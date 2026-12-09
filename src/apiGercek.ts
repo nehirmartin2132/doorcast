@@ -1,5 +1,5 @@
 import { ApiHatasi, type ApiSurumu, type GirisSonucu } from './apiTipleri'
-import type { Ayarlar, Durum, Duyuru, Mesaj, TakvimDurumu } from './types'
+import type { Ayarlar, Durum, Duyuru, Mesaj, TakvimDurumu, TakvimLink } from './types'
 
 // Gerçek PHP backend (php/ klasörü). Aynı origin altında /koguz/doorcast/api/
 // (geliştirmede Vite proxy ile).
@@ -88,5 +88,10 @@ export const gercekApi: ApiSurumu = {
 
   // ---- Takvim ----
   takvimGetir: () => istek<TakvimDurumu>('takvim.php'),
-  takvimLinkKaydet: (icalLink) => istek<TakvimDurumu>('takvim.php', govdeli('POST', { icalLink })),
+  takvimLinkEkle: (etiket, link) => istek<TakvimLink>('takvim.php', govdeli('POST', { etiket, link })),
+  takvimLinkGuncelle: (id, etiket, link) =>
+    istek<TakvimLink>(`takvim.php?id=${encodeURIComponent(id)}`, govdeli('PUT', { etiket, link })),
+  takvimLinkSil: async (id) => {
+    await istek(`takvim.php?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
 }

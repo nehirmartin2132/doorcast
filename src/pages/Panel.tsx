@@ -33,6 +33,18 @@ export function Panel() {
   const [yeniTip, setYeniTip] = useState<DurumTipi>('musait')
   const [yeniNot, setYeniNot] = useState('')
   const [yeniBitis, setYeniBitis] = useState('')
+  const [hizliKaydediliyor, setHizliKaydediliyor] = useState(false)
+
+  // Hoca elle "Durumu değiştir" diyaloğunu açmayı unutursa diye tek tıkla ofisten çıkış/dönüş.
+  async function hizliDurumDegistir(tip: DurumTipi) {
+    setHizliKaydediliyor(true)
+    try {
+      await durumGuncelle({ tip, kaynak: 'elle' })
+      await durumYenile()
+    } finally {
+      setHizliKaydediliyor(false)
+    }
+  }
 
   function durumDuzenlemeyiAc() {
     setYeniTip(durum?.tip ?? 'musait')
@@ -72,9 +84,20 @@ export function Panel() {
                   </Typography>
                 )}
               </Box>
-              <Button variant="outlined" onClick={durumDuzenlemeyiAc}>
-                Durumu değiştir
-              </Button>
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                {durum.tip === 'ofiste_degil' ? (
+                  <Button variant="contained" onClick={() => hizliDurumDegistir('musait')} disabled={hizliKaydediliyor}>
+                    Döndüm
+                  </Button>
+                ) : (
+                  <Button variant="outlined" onClick={() => hizliDurumDegistir('ofiste_degil')} disabled={hizliKaydediliyor}>
+                    Ofiste değilim
+                  </Button>
+                )}
+                <Button variant="outlined" onClick={durumDuzenlemeyiAc}>
+                  Durumu değiştir
+                </Button>
+              </Box>
             </Box>
           )}
         </CardContent>

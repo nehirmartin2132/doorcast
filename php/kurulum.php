@@ -48,8 +48,7 @@ try {
     }
     if (!file_exists(VERI_DIZINI . '/takvim.json')) {
         json_yaz(VERI_DIZINI . '/takvim.json', [
-            'icalLink' => '',
-            'esitlemeDurumu' => 'baglanmadi',
+            'icalLinkler' => [],
             'etkinlikler' => [],
         ]);
     }

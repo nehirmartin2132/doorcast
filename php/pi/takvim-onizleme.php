@@ -5,6 +5,7 @@ require __DIR__ . '/../lib/dosya.php';
 require __DIR__ . '/../lib/yanit.php';
 require __DIR__ . '/../lib/oturum.php';
 require __DIR__ . '/../lib/dogrulama.php';
+require __DIR__ . '/../lib/takvim.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     hata_gonder('Desteklenmeyen yöntem', 405);
@@ -12,7 +13,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 pi_anahtarini_dogrula();
 
 $dosya = VERI_DIZINI . '/takvim.json';
-$varsayilan = ['icalLink' => '', 'esitlemeDurumu' => 'baglanmadi', 'etkinlikler' => []];
 $govde = istek_govdesi();
 
 // Pi takvimi çekemediyse { "hata": true } gönderir; hocaya "eşitlenemedi" görünür.
@@ -31,25 +31,33 @@ if (!$hataVar) {
         if ($baslangic === null || $bitis === null || $baslik === null) {
             hata_gonder('Geçersiz etkinlik (' . $i . ')', 422);
         }
-        $etkinlikler[] = [
+        $etkinlik = [
             'id' => is_string($e['id'] ?? null) && strlen($e['id']) <= 100 ? $e['id'] : 'e-' . $i,
             'baslik' => $baslik,
             'baslangic' => zaman_iso($baslangic),
             'bitis' => zaman_iso($bitis),
             'tumGun' => !empty($e['tumGun']),
         ];
+        // Hangi takvimden geldiği (Takvim sayfasında gösterilir); Pi henüz göndermiyorsa boş kalır.
+        if (id_gecerli_mi($e['kaynakId'] ?? null)) {
+            $etkinlik['kaynakId'] = $e['kaynakId'];
+        }
+        $etkinlikler[] = $etkinlik;
     }
 }
 
 $kilit = kilit_al('takvim');
 try {
-    $veri = json_oku($dosya, $varsayilan);
-    if ($hataVar) {
-        $veri['esitlemeDurumu'] = 'esitlenemedi';
-    } else {
+    $veri = takvim_bicimine_getir(json_oku($dosya, null) ?? []);
+    // Pi henüz çoklu takvimi birleştirmiyor, bu yüzden raporu ilk linke yazar (Pi servisi görevi: docs/pi-sozlesmesi.md).
+    if (isset($veri['icalLinkler'][0])) {
+        $veri['icalLinkler'][0]['durum'] = $hataVar ? 'esitlenemedi' : 'bagli';
+        if (!$hataVar) {
+            $veri['icalLinkler'][0]['sonEsitleme'] = gmdate('c');
+        }
+    }
+    if (!$hataVar) {
         $veri['etkinlikler'] = $etkinlikler;
-        $veri['esitlemeDurumu'] = 'bagli';
-        $veri['sonEsitleme'] = gmdate('c');
     }
     json_yaz($dosya, $veri);
 } finally {
