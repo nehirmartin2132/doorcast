@@ -89,7 +89,7 @@ Hoca Ayarlar'dan en fazla **5** gizli adres ekleyebilir (kendi takvimi, doorCast
 ```
 `tip`: `musait` · `mesgul` · `derste` · `ofiste_degil`. Cevap: `{ "uygulandi": true }` ya da `{ "uygulandi": false, "sebep": "…" }`.
 
-Eşleşme kuralı: anahtar kelime başlığın **en başında** aranır (içinde geçmesi yetmez — örn. "ARIA-LAB" başlığı "Lab" ile başlamadığı için eşleşmez). Başlık **"Ders"** ya da **"Lab"** ile başlıyorsa → `derste` · **"Ofis saati"** ile başlıyorsa → `musait` · diğer etkinlikler → `mesgul` · **tüm gün** etkinlikleri yok sayılır. **Şu an yok sayılmayan hiçbir etkinlik yoksa `musait` bildir** (karar verildi).
+Eşleşme kuralı: anahtar kelime başlığın **en başında** aranır (içinde geçmesi yetmez — örn. "ARIA-LAB" başlığı "Ders" ile başlamadığı için eşleşmez). Başlık **"Ders"** ile başlıyorsa → `derste` · **"Ofis saati"** ile başlıyorsa → `musait` · diğer etkinlikler (**"Lab" dahil**) → `mesgul` · **tüm gün** etkinlikleri yok sayılır. **Lab saatlerinin Derste sayılıp sayılmayacağı henüz hocaya soruluyor** (laba asistanlar girebilir, Derste göstermek yanıltıcı olabilir) — karar çıkınca bu kural güncellenecek. **Şu an yok sayılmayan hiçbir etkinlik yoksa `musait` bildir** (karar verildi).
 
 `uygulandi: false` hata değildir: hoca durumu elle seçtiyse (bitiş saatine kadar, bitiş yoksa kendisi değiştirene kadar) PHP onu korur ve seninkini uygulamaz. Yine de bildirmeye devam et; elle durum bitince PHP son bildirdiğin durumu kullanır. Birkaç dakikada bir bildirmek yeterli.
 
