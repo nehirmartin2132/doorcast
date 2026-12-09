@@ -29,7 +29,6 @@ interface Depo {
 }
 
 const dkOnce = (dk: number) => new Date(Date.now() - dk * 60_000).toISOString()
-const saatSonra = (sa: number) => new Date(Date.now() + sa * 3_600_000).toISOString()
 
 function varsayilanDepo(): Depo {
   return {
@@ -48,10 +47,7 @@ function varsayilanDepo(): Depo {
       duyuruSuresi: 4,
       mesajBildirimi: true,
     },
-    duyurular: [
-      { id: 'd1', metin: 'Bu hafta ofis saatleri Salı 14:00–16:00', bitis: saatSonra(50) },
-      { id: 'd2', metin: 'Bitirme projesi raporları 8 Ocak’ta teslim', bitis: saatSonra(3) },
-    ],
+    duyurular: [],
     mesajlar: [
       { id: 'm1', kaynak: 'form', gonderenAdi: 'Ayşe Demir', metin: 'Hocam, bitirme projesi için randevu almak istiyorum.', tarih: dkOnce(25), okundu: false },
       { id: 'm2', kaynak: 'ses', gonderenAdi: '', metin: 'Merhaba hocam, ben Can Yılmaz, ödev teslimi hakkında görüşmek istiyorum.', ceviriDurumu: 'tamam', tarih: dkOnce(180), okundu: true },
