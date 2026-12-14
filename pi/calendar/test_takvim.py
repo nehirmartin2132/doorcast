@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 from unittest.mock import patch, Mock
-from takvim import TR, datetime, esitle, birlestir, tip
+from takvim import TR, datetime, esitle, birlestir, tip, simdiki_durum
 
 dosyalar = sorted((Path(__file__).parent / "tests").glob("*.ics"))
 veriler = [(f"{i:012x}", yol.read_bytes()) for i, yol in enumerate(dosyalar, 1)]
@@ -55,6 +55,64 @@ class TestTakvim(unittest.TestCase):
 
     def test_7_tum_gun(self):
         self.assertNotIn("TİK", [e["baslik"] for e in liste])
+
+    def test_8_simdiki_durum_hicbir_etkinlik_yokken_musait(self):
+        self.assertEqual(simdiki_durum(liste, datetime(2026, 12, 5, 12, 0, tzinfo=TR)), "musait")
+
+    def test_9_simdiki_durum_derste(self):
+        # Ders - CE221-1: Dec 10 08:30-11:05 (dersler.ics)
+        self.assertEqual(simdiki_durum(liste, datetime(2026, 12, 10, 9, 0, tzinfo=TR)), "derste")
+
+    def test_10_simdiki_durum_lab_mesgul(self):
+        # Lab - CE221: Dec 10 13:05-16:35, Ders bu saatte bitmiş (dersler.ics)
+        self.assertEqual(simdiki_durum(liste, datetime(2026, 12, 10, 14, 0, tzinfo=TR)), "mesgul")
+
+    def test_11_simdiki_durum_oncelik_derste_once_gelir(self):
+        cakisan = [
+            {"baslik": "Ofis Saati", "baslangic": "2026-12-09T10:00:00+03:00", "bitis": "2026-12-09T11:00:00+03:00"},
+            {"baslik": "Ders - CE100", "baslangic": "2026-12-09T10:30:00+03:00", "bitis": "2026-12-09T11:30:00+03:00"},
+        ]
+        self.assertEqual(simdiki_durum(cakisan, datetime(2026, 12, 9, 10, 45, tzinfo=TR)), "derste")
+
+    def test_12_simdiki_durum_oncelik_mesgul_musaitten_once_gelir(self):
+        cakisan = [
+            {"baslik": "Ofis Saati", "baslangic": "2026-12-09T10:00:00+03:00", "bitis": "2026-12-09T11:00:00+03:00"},
+            {"baslik": "Komite Toplantısı", "baslangic": "2026-12-09T10:30:00+03:00", "bitis": "2026-12-09T11:30:00+03:00"},
+        ]
+        self.assertEqual(simdiki_durum(cakisan, datetime(2026, 12, 9, 10, 45, tzinfo=TR)), "mesgul")
+
+    @patch("takvim.requests.get")
+    @patch("takvim.requests.request")
+    def test_13_esitle_otomatik_durum_acikken_bildirir(self, php, google):
+        php.return_value.status_code = 200
+        php.return_value.json.return_value = {"icalLinkler": linkler, "otomatikDurum": True}
+        google.side_effect = [Mock(status_code=200, content=v) for _, v in veriler]
+        esitle("http://localhost:8000", "test", datetime(2026, 12, 10, 9, 0, tzinfo=TR))
+        self.assertEqual(php.call_count, 3)
+        self.assertEqual(php.call_args.args, ("POST", "http://localhost:8000/pi/durum-bildir.php"))
+        self.assertEqual(php.call_args.kwargs["json"], {"tip": "derste"})
+
+    @patch("takvim.requests.get")
+    @patch("takvim.requests.request")
+    def test_14_esitle_otomatik_durum_kapaliyken_bildirmez(self, php, google):
+        php.return_value.status_code = 200
+        php.return_value.json.return_value = {"icalLinkler": linkler, "otomatikDurum": False}
+        google.side_effect = [Mock(status_code=200, content=v) for _, v in veriler]
+        esitle("http://localhost:8000", "test", datetime(2026, 12, 10, 9, 0, tzinfo=TR))
+        self.assertEqual(php.call_count, 2)
+        self.assertNotIn("durum-bildir.php", php.call_args.args[1])
+
+    @patch("takvim.requests.request")
+    def test_15_esitle_takvim_yokken_otomatik_durum_musait_bildirir(self, php):
+        php.side_effect = [
+            Mock(status_code=200, json=Mock(return_value={"icalLinkler": [], "otomatikDurum": True})),
+            Mock(status_code=200),
+            Mock(status_code=200),
+        ]
+        esitle("http://localhost:8000", "test", datetime(2026, 12, 9, tzinfo=TR))
+        self.assertEqual(php.call_count, 3)
+        self.assertEqual(php.call_args.args, ("POST", "http://localhost:8000/pi/durum-bildir.php"))
+        self.assertEqual(php.call_args.kwargs["json"], {"tip": "musait"})
 
 
 if __name__ == "__main__":
