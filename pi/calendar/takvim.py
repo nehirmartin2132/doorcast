@@ -1,4 +1,4 @@
-"""DoorCast takvim modülü. Doğrudan çalıştırılırsa tek bir önizleme gönderir."""
+"""DoorCast takvim modülü. Doğrudan çalıştırılırsa tek bir önizleme gönderir ve (otomatikDurum açıksa) şu anki durumu bildirir."""
 import hashlib
 import os
 import re
@@ -61,6 +61,20 @@ def birlestir(kaynaklar, ilk, son):
     return sorted(kayitlar.values(), key=lambda e: e["baslangic"])
 
 
+def simdiki_durum(etkinlikler, an=None):
+    an = yerel(an or datetime.now(TR))
+    devam_eden = {
+        tip(e["baslik"]) for e in etkinlikler
+        if datetime.fromisoformat(e["baslangic"]) <= an < datetime.fromisoformat(e["bitis"])
+    }
+    # Aynı anda birden fazla etkinlik çakışırsa Derste en önde, sonra Meşgul; Müsait sadece hiçbiri yoksa.
+    if "derste" in devam_eden:
+        return "derste"
+    if "mesgul" in devam_eden:
+        return "mesgul"
+    return "musait"
+
+
 def esitle(api, anahtar, an=None):
     adres = urlsplit(api)
     if adres.scheme != "https" and not (adres.scheme == "http" and adres.hostname in ("localhost", "127.0.0.1")):
@@ -75,29 +89,36 @@ def esitle(api, anahtar, an=None):
             raise RuntimeError(f"PHP {yol} HTTP {r.status_code}")
         return r
 
-    linkler = istek("GET", "takvim-link.php").json()["icalLinkler"]
+    bilgi = istek("GET", "takvim-link.php").json()
+    linkler = bilgi["icalLinkler"]
     if not isinstance(linkler, list) or len(linkler) > 5:
         raise ValueError("En fazla beş takvim bekleniyor.")
+    simdi = yerel(an or datetime.now(TR))
     if not linkler:
         # Takvim bağlantıları kaldırıldıysa sunucudaki eski önizlemeyi de temizle.
         istek("POST", "takvim-onizleme.php", {"etkinlikler": []})
-        return []
-    simdi = yerel(an or datetime.now(TR))
-    ilk = (simdi - timedelta(days=simdi.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
-    try:
-        kaynaklar = ((k["id"], indir(k["link"])) for k in linkler)
-        liste = birlestir(kaynaklar, ilk, ilk + timedelta(days=7))
-        if len(liste) > 500:
-            raise ValueError("Önizleme sınırı aşıldı.")
-    except Exception:
-        istek("POST", "takvim-onizleme.php", {"hata": True})
-        raise RuntimeError("Takvimler okunamadı veya önizleme sınırı aşıldı.") from None
-    istek("POST", "takvim-onizleme.php", {"etkinlikler": liste})
+        liste = []
+    else:
+        ilk = (simdi - timedelta(days=simdi.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+        try:
+            kaynaklar = ((k["id"], indir(k["link"])) for k in linkler)
+            liste = birlestir(kaynaklar, ilk, ilk + timedelta(days=7))
+            if len(liste) > 500:
+                raise ValueError("Önizleme sınırı aşıldı.")
+        except Exception:
+            istek("POST", "takvim-onizleme.php", {"hata": True})
+            raise RuntimeError("Takvimler okunamadı veya önizleme sınırı aşıldı.") from None
+        istek("POST", "takvim-onizleme.php", {"etkinlikler": liste})
+    # otomatikDurum kapalıysa (hoca Ayarlar'dan kapattıysa) durum bildirmeye gerek yok.
+    if bilgi.get("otomatikDurum"):
+        istek("POST", "durum-bildir.php", {"tip": simdiki_durum(liste, simdi)})
     return liste
 
 
 if __name__ == "__main__":
     if not os.getenv("DOORCAST_API") or not os.getenv("DOORCAST_KEY"):
         raise SystemExit("DOORCAST_API ve DOORCAST_KEY gerekli. Yerel test için python3 test_takvim.py")
-    for etkinlik in esitle(os.environ["DOORCAST_API"], os.environ["DOORCAST_KEY"]):
+    liste = esitle(os.environ["DOORCAST_API"], os.environ["DOORCAST_KEY"])
+    for etkinlik in liste:
         print(etkinlik["baslangic"], tip(etkinlik["baslik"]))
+    print("Şu anki durum:", simdiki_durum(liste))
