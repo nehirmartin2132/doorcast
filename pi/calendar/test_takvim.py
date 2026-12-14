@@ -26,6 +26,18 @@ class TestTakvim(unittest.TestCase):
         self.assertEqual(php.call_args.kwargs["json"], {"etkinlikler":sonuc})
         self.assertEqual({e["kaynakId"] for e in sonuc}, {k for k,_ in veriler})
 
+    @patch("takvim.requests.request")
+    def test_bos_takvimler_eski_onizlemeyi_temizler(self, php):
+        php.side_effect = [
+            Mock(status_code=200, json=Mock(return_value={"icalLinkler": []})),
+            Mock(status_code=200),
+        ]
+        sonuc = esitle("http://localhost:8000", "test", datetime(2026, 12, 9, tzinfo=TR))
+        self.assertEqual(sonuc, [])
+        self.assertEqual(php.call_count, 2)
+        self.assertEqual(php.call_args.args, ("POST", "http://localhost:8000/pi/takvim-onizleme.php"))
+        self.assertEqual(php.call_args.kwargs["json"], {"etkinlikler": []})
+
     def test_2_tekillestirme(self):
         self.assertEqual(sum(e["baslik"]=="İdari Toplantı" for e in liste), 1)
 

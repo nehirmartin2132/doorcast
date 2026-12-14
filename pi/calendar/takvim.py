@@ -79,6 +79,8 @@ def esitle(api, anahtar, an=None):
     if not isinstance(linkler, list) or len(linkler) > 5:
         raise ValueError("En fazla beş takvim bekleniyor.")
     if not linkler:
+        # Takvim bağlantıları kaldırıldıysa sunucudaki eski önizlemeyi de temizle.
+        istek("POST", "takvim-onizleme.php", {"etkinlikler": []})
         return []
     simdi = yerel(an or datetime.now(TR))
     ilk = (simdi - timedelta(days=simdi.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
