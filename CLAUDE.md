@@ -133,10 +133,10 @@ Halleri:
 1. Normal: durum, duyurular, QR, sesli mesaj alanı
 2. Kayıt sırasında: "Kayıt yapılıyor", sayaç (en fazla 1 dk), "Adınızı ve soyadınızı söyleyerek başlayın"
 3. Kayıttan sonra: "Mesajınız alındı" (takip QR'ı YOK)
-4. Bağlantı koptu: üstte "Bilgiler güncel olmayabilir · Son güncelleme X dk önce" bandı; son bilgi kalır, sesli mesaj kuyruğa alınır
+4. Bağlantı koptu: üstte "Bilgiler güncel olmayabilir · Son güncelleme X dk önce" bandı; son bilgi kalır, mikrofon alanında "İnternet bağlantısı yok. Ses kaydı alınamaz." uyarısı çıkar, kayıt başlatılamaz (çevrimdışı kuyruk YOK)
 5. Mesaj alma kapalı: QR ve sesli alan yerine "Şu an mesaj kabul edilmiyor"
 
-QR'ı kapı ekranı JS kütüphanesiyle (qrcode) kendisi çizer → /mesaj. Kayıt butonu fiziksel (GPIO). Kayıt durumunu Pi servisi ekrana yerel WebSocket ile bildirir. Ekran 3–5 sn'de bir durumu sorar (polling).
+QR'ı kapı ekranı JS kütüphanesiyle (qrcode) kendisi çizer → /mesaj. Kayıt butonu fiziksel (GPIO). Kayıt durumunu Pi servisi ekrana yerel WebSocket ile bildirir. Durum/duyuru/ayarlar için ekran, diğer tüm sayfalarla aynı tek merkezi ayarı (`src/yoklama.ts`, `YOKLAMA_MS`) kullanarak **60 sn'de bir** sunucuyu sorar (polling); build sırasında `VITE_YOKLAMA_SN` ile değiştirilebilir.
 
 ## 5. OTOMATİK DURUM (GOOGLE TAKVİM)
 - Hoca, Google Takvim "iCal biçiminde gizli adres" linkini Ayarlar'a bir kez yapıştırır. Link sadece hoca ve Pi tarafından görülür.
