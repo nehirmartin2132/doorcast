@@ -118,7 +118,7 @@ curl -H "X-Api-Key: gelistirme-anahtari" -H "Content-Type: application/json" ^
 ## Netleştirilecekler
 1. WebSocket adresi/portu (`ws://localhost:8765` uygun mu?).
 2. ~~Şu an hiçbir etkinlik yokken ne bildirilecek?~~ **Karar: `musait`.**
-3. ~~Kayıt butonu nasıl çalışacak?~~ **Karar: bas-bitir, en fazla 60 sn.**
+3. ~~Kayıt butonu nasıl çalışacak?~~ **Karar: bas-bitir, en fazla 60 sn.** Donanım: **USB değil, GPIO** — `gpiozero` kütüphanesi, GPIO 17 + GND pinleri (Emir, 10 Aralık 2026). Testler için klavyede Enter ile tetikleme de korunuyor.
 4. ~~Whisper nerede çalışacak?~~ Çeviri **Vosk** ile yapılıyor, **doğrudan Raspberry Pi 4 üzerinde** (Emir teyit etti). Ses dosyası hiç saklanmıyor, her şey RAM'de — bkz. 2-d'deki not.
 5. Yeni Chromium sürümleri, https sayfanın `ws://localhost`'a bağlanmasında "yerel ağ erişimi" izni isteyebilir. Pi'de gerçek denemede bakılmalı (kiosk açılırken izin verilebilir).
 6. **İşlem süresi:** VAD, gürültü azaltma ve çeviri 60 sn'lik kayıtta Pi 4'te ne kadar sürüyor? "İşleniyor" ekranının süresi ve "alındı"nın zamanlaması buna göre ayarlanır.
