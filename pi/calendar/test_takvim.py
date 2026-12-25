@@ -43,7 +43,8 @@ class TestTakvim(unittest.TestCase):
 
     def test_4_baslik(self):
         self.assertEqual(tip("Ders – CE 221"), "derste")
-        for ad in ["Lab – CE 221", "ARIA-LAB", "Ek Ders", "Derslik", "İdari Toplantı"]:
+        self.assertEqual(tip("Lab – CE 221"), "derste")
+        for ad in ["ARIA-LAB", "Ek Ders", "Derslik", "İdari Toplantı"]:
             self.assertEqual(tip(ad), "mesgul")
 
     def test_5_turkce(self):
@@ -63,9 +64,9 @@ class TestTakvim(unittest.TestCase):
         # Ders - CE221-1: Dec 10 08:30-11:05 (dersler.ics)
         self.assertEqual(simdiki_durum(liste, datetime(2026, 12, 10, 9, 0, tzinfo=TR)), "derste")
 
-    def test_10_simdiki_durum_lab_mesgul(self):
-        # Lab - CE221: Dec 10 13:05-16:35, Ders bu saatte bitmiş (dersler.ics)
-        self.assertEqual(simdiki_durum(liste, datetime(2026, 12, 10, 14, 0, tzinfo=TR)), "mesgul")
+    def test_10_simdiki_durum_lab_derste(self):
+        # Lab - CE221: Dec 10 13:05-16:35, Ders bu saatte bitmiş (dersler.ics); Lab artık Derste sayılıyor
+        self.assertEqual(simdiki_durum(liste, datetime(2026, 12, 10, 14, 0, tzinfo=TR)), "derste")
 
     def test_11_simdiki_durum_oncelik_derste_once_gelir(self):
         cakisan = [

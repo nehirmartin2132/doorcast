@@ -17,7 +17,7 @@ TR = ZoneInfo("Europe/Istanbul")
 def tip(baslik):
     ad = unicodedata.normalize("NFC", baslik.strip())
     ad = ad.translate(str.maketrans("İI", "iı")).lower()
-    if re.match(r"ders\b", ad):
+    if re.match(r"ders\b", ad) or re.match(r"lab\b", ad):
         return "derste"
     if re.match(r"ofis\s+saati\b", ad):
         return "musait"

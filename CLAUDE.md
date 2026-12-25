@@ -1,5 +1,5 @@
 # doorCast — PROJE BAĞLAMI
-Son güncelleme: 9 Aralık 2026
+Son güncelleme: 25 Aralık 2026
 
 Bu dosya, doorCast projesinin şu ana kadar verilmiş tüm kararlarını özetler.
 
@@ -142,9 +142,9 @@ QR'ı kapı ekranı JS kütüphanesiyle (qrcode) kendisi çizer → /mesaj. Kay�
 - Hoca, Google Takvim "iCal biçiminde gizli adres" linkini Ayarlar'a bir kez yapıştırır. Link sadece hoca ve Pi tarafından görülür.
 - Pi'deki Python servisi birkaç dakikada bir takvimi çeker (tarayıcı CORS yüzünden çekemez), şu anki etkinliğe göre durumu hesaplayıp PHP'ye bildirir.
 - Eşleşme (anahtar kelime başlığın **en başında** aranır, içinde geçmesi yetmez — örn. "ARIA-LAB" bir araştırma laboratuvarıdır, "Lab" ile başlamadığı için eşleşmez):
-  - "Ders" ile başlayan etkinlik → Derste
+  - "Ders" veya "Lab" ile başlayan etkinlik → Derste (Lab kararı hocadan teyit edildi, 25 Aralık 2026)
   - "Ofis saati" ile başlayan → Müsait
-  - Diğer tüm etkinlikler (Lab, Akademik Araştırma dahil) → Meşgul (Lab kararı için bkz. §10 açık konular — laba hoca değil asistanlar giriyor olabilir, Derste sayılması yanıltıcı olabilir)
+  - Diğer tüm etkinlikler (Akademik Araştırma dahil) → Meşgul
   - Tüm gün / "müsait" işaretli → yok sayılır
 - ÖNCELİK KURALI PHP'DE: Hocanın elle seçtiği durum bitiş saatine kadar takvimin önüne geçer; Pi bunu ezemez. Otomatik durum Ayarlar'dan kapatılabilir.
 - Bitiş saati girilmeden seçilen elle durum, hoca değiştirene kadar süresizdir (karar, 28 Kasım 2026). Elle durumun süresi dolunca PHP, Pi'nin son bildirdiği takvim durumuna, yoksa "Müsait"e döner.
@@ -154,11 +154,11 @@ QR'ı kapı ekranı JS kütüphanesiyle (qrcode) kendisi çizer → /mesaj. Kay�
 ## 6. SESLİ MESAJ AKIŞI
 1. Öğrenci butona basar, adını söyleyerek başlar.
 2. Pi 16 kHz WAV kaydeder (en fazla 1 dk), mesaj ID'sini kendisi üretir.
-3. Ses whisper.cpp ile Türkçe metne çevrilir (yer: okul sunucusu veya Pi).
-4. Pi metni PHP'ye gönderir; başarılıysa ses dosyası silinir.
-5. Çeviri başarısızsa çeviriDurumu "hata", ses saklanıp yeniden denenir.
-6. İnternet yoksa çevrimdışı kuyruk.
-Model önerisi (sunucuda): large-v3-turbo q5 / medium; Pi'de en fazla base.
+3. Ses, dijital sinyal işleme + gürültü azaltma + VAD'dan sonra **Vosk** ile Türkçe metne çevrilir (Whisper DEĞİL — karar değişti, bkz. docs/pi-sozlesmesi.md). Vosk doğrudan Raspberry Pi 4 üzerinde çalışır, buluta gitmez.
+4. Ses hiç diske yazılmaz/saklanmaz — tüm işlem RAM üzerinde (KVKK riskini azaltmak için, Emir'in kararı). Pi metni PHP'ye gönderir; başarılıysa (zaten diskte olmayan) ses verisi atılır.
+5. Çeviri başarısızsa çeviriDurumu "hata" gönderilir (metin boş); **ses RAM'den atıldığı için yeniden deneme yoktur** — sözleşmedeki eski "sesi sakla, tekrar dene" kuralı artık geçersiz.
+6. İnternet yoksa buton yok sayılır, kayıt hiç başlatılmaz (çevrimdışı kuyruk yok).
+Kayıt süresi en fazla 60 sn (VAD ile test edildi, ölçülen toplam işlem süresi ~1 sn).
 
 ## 7. VERİ MODELİ (DOSYA)
 - durum.json: `{ tip, not, bitis, kaynak: "elle"|"takvim", takvimDurumu }`
@@ -190,13 +190,12 @@ Form: IP başına rate limit + uzunluk kontrolleri.
 - Tasarım dokümanı (Claude Docs, Firebase dönemine ait, güncellenmesi gerek): "doorCast Tasarım Dokümanı"
 
 ## 10. AÇIK KONULAR
-- Whisper nerede çalışacak (okul sunucusu mu, Pi mi)? Hoca halledecek.
 - homes: PHP sürümü, veri klasörüne yazma izni, dosya yükleme yolu (SFTP), HTTPS, .htaccess/mod_rewrite desteği. Hoca halledecek.
-- Hocanın iCal gizli adresi açık mı, etkinlik adlandırması ("Ders", "Ofis saati") nasıl?
-- **Lab saatleri "Derste" sayılsın mı?** Laba hocanın kendisi değil asistanlar giriyor olabilir; öyleyse Derste göstermek yanlış olur (hoca aslında ofiste/müsait olabilir). Hocaya sorulacak: Lab'da kendisi de bulunuyor mu?
-- Kayıt butonu nasıl çalışacak (bir kez bas → başlar, tekrar bas → biter; ya da basılı tutma)? Pi/donanım ekibi ile karar verilecek; kapı ekranını etkilemez. Öneri: bas-bitir, en fazla 60 sn.
-- Pi servisi ile WebSocket adresi/portu (şimdilik ws://localhost:8765) ve Chromium'un yerel ağ izni (Pi'de denenecek).
+- `internet-var` bildirimi: sözleşme Pi'nin bunu göndermesini istiyor ama Emir kendi kodunda kullanmayacağını söyledi — gönderilmezse bağlantı/mikrofon uyarısı bir kez açılınca hiç kapanmaz. Emir'le netleşmeli.
+- Pi'nin "ses algılanamadı" ve "mesaj gönderilemedi" durumlarında da (ayrı olaylar yerine) tek `hata` olayı gönderip göndermediği netleşmeli — sözleşmedeki üç ayrı ekran metni (Kayıt alınamadı / Ses algılanamadı / Mesaj gönderilemedi) karışabilir.
+- Pi servisi ile WebSocket adresi/portu (ws://localhost:8765, Emir yerel testlerde doğruladı) — gerçek Pi'de kiosk içinde "yerel ağ erişimi" izni hâlâ denenmeli.
 - Tasarım dokümanı ve proposal Firebase'den bahsediyor; final raporda mimari değişiklik KVKK gerekçesiyle anlatılacak.
+- Tasarım dokümanı (Claude Docs) ve ekran tasarımları (canvas) hâlâ Vosk değil Whisper'dan ve kaldırılmış özelliklerden (takip sayfası, yanıt alanı) bahsediyor — güncellenmesi gerekiyor.
 
 Karar verilenler (28 Kasım 2026):
 - Formda öğrenci no / okul e-postası alanı yok.
@@ -205,12 +204,15 @@ Karar verilenler (28 Kasım 2026):
 - Bitişsiz elle durum süresizdir; etkinlik yokken Pi "Müsait" bildirir (bkz. §5).
 
 Karar verilenler (9 Aralık 2026, Kaya Hoca'nın takvim ekran görüntülerinden çıkan sonuçlara göre):
-- Lab saatleri ŞİMDİLİK Derste sayılmaz, diğer etkinlikler gibi Meşgul kalır (karar geri alındı — bkz. §10 açık konular; laba asistanlar girebilir).
 - Akademik Araştırma ayrı bir kural değil, "diğer her şey" gibi Meşgul sayılır.
 - Anahtar kelime eşleşmesi başlığın başında aranır (içinde geçmesi değil) — "ARIA-LAB" gibi yanlış eşleşmeleri önler.
 - Ofis saati dışındaki boş saatlerde kapı Müsait kalır (ayrı bir "yalnızca ofis saatinde Müsait" kısıtlaması yok).
 - Birden fazla Google Takvim linki desteklenir (en fazla 5, her biri kendi etiketi/durumu/son eşitlemesiyle); eski tek link biçimi otomatik taşınır. Bkz. docs/pi-sozlesmesi.md.
-- Açık kalan gerçek bilgi soruları (gizli iCal adresleri, MyIEU'nun iCal dışa aktarımı olup olmadığı, homes bilgileri) hâlâ hocadan/gerçek ortamdan öğrenilmeyi bekliyor — bkz. §10.
+
+Karar verilenler (25 Aralık 2026, hocadan teyit edildi):
+- **Lab saatleri Derste sayılır** (9 Aralık'taki "şimdilik Meşgul kalsın" kararı geri alındı — hoca teyit etti, kendisi lab'da bulunuyor). Eşleşme kuralı güncellendi: "Ders" veya "Lab" ile başlayan → Derste. Kod (`pi/calendar/takvim.py`) ve testler (`test_takvim.py`) buna göre güncellendi.
+- MyIEU'nun iCal dışa aktarımı var — hocanın gizli iCal adresi teyit edildi.
+- homes bilgileri (PHP sürümü, SFTP, HTTPS, .htaccess) hâlâ öğrenilmeyi bekliyor — bkz. §10.
 
 ## 11. BAŞLAMA SIRASI (ÖNERİLEN)
 1. Proje iskeleti: Vite + React + TS + MUI, tema (renkler, fontlar), yönlendirmeler (react-router, base /koguz/doorcast/).

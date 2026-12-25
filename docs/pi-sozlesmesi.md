@@ -1,6 +1,6 @@
 # doorCast · Pi servisi sözleşmesi
 
-_Son güncelleme: 9 Aralık 2026. Hem Pi servisi (Python) hem web tarafı bu dosyaya göre yazılır; biçim değişecekse önce bu dosya PR ile güncellenir._
+_Son güncelleme: 25 Aralık 2026. Hem Pi servisi (Python) hem web tarafı bu dosyaya göre yazılır; biçim değişecekse önce bu dosya PR ile güncellenir._
 
 Pi 4'te iki ayrı program çalışıyor ve birbirini görmüyor:
 
@@ -89,7 +89,7 @@ Hoca Ayarlar'dan en fazla **5** gizli adres ekleyebilir (kendi takvimi, doorCast
 ```
 `tip`: `musait` · `mesgul` · `derste` · `ofiste_degil`. Cevap: `{ "uygulandi": true }` ya da `{ "uygulandi": false, "sebep": "…" }`.
 
-Eşleşme kuralı: anahtar kelime başlığın **en başında** aranır (içinde geçmesi yetmez — örn. "ARIA-LAB" başlığı "Ders" ile başlamadığı için eşleşmez). Başlık **"Ders"** ile başlıyorsa → `derste` · **"Ofis saati"** ile başlıyorsa → `musait` · diğer etkinlikler (**"Lab" dahil**) → `mesgul` · **tüm gün** etkinlikleri yok sayılır. **Lab saatlerinin Derste sayılıp sayılmayacağı henüz hocaya soruluyor** (laba asistanlar girebilir, Derste göstermek yanıltıcı olabilir) — karar çıkınca bu kural güncellenecek. **Şu an yok sayılmayan hiçbir etkinlik yoksa `musait` bildir** (karar verildi).
+Eşleşme kuralı: anahtar kelime başlığın **en başında** aranır (içinde geçmesi yetmez — örn. "ARIA-LAB" başlığı "Ders" veya "Lab" ile başlamadığı için eşleşmez). Başlık **"Ders"** veya **"Lab"** ile başlıyorsa → `derste` · **"Ofis saati"** ile başlıyorsa → `musait` · diğer etkinlikler → `mesgul` · **tüm gün** etkinlikleri yok sayılır. (Lab'ın Derste sayılması hocadan teyit edildi, 25 Aralık 2026.) **Şu an yok sayılmayan hiçbir etkinlik yoksa `musait` bildir** (karar verildi).
 
 `uygulandi: false` hata değildir: hoca durumu elle seçtiyse (bitiş saatine kadar, bitiş yoksa kendisi değiştirene kadar) PHP onu korur ve seninkini uygulamaz. Yine de bildirmeye devam et; elle durum bitince PHP son bildirdiğin durumu kullanır. Birkaç dakikada bir bildirmek yeterli.
 
@@ -104,7 +104,7 @@ Eşleşme kuralı: anahtar kelime başlığın **en başında** aranır (içinde
 Akış (WebSocket olaylarıyla birlikte):
 1. Kayıt bitince ekrana `kayit-bitti` (aynı `mesajId`) gönder. **Kayıtta konuşma yoksa** (VAD hiç konuşma bulmadıysa) PHP'ye **hiçbir şey gönderme**, ekrana `ses-algilanamadi` gönder.
 2. PHP'ye `{ id, gonderenAdi: "", metin: "", ceviriDurumu: "bekliyor" }` gönder.
-3. Çeviri (Vosk) bitince **aynı id** ile `{ …, metin: "çeviri", ceviriDurumu: "tamam" }` gönder. Çeviri başarısızsa `ceviriDurumu: "hata"` gönder (metin boş), sesi sakla ve sonra yeniden dene; mesaj sunucuya ulaştığı için bu durumda da **iletildi** sayılır.
+3. Çeviri (Vosk) bitince **aynı id** ile `{ …, metin: "çeviri", ceviriDurumu: "tamam" }` gönder. Çeviri başarısızsa `ceviriDurumu: "hata"` gönder (metin boş); mesaj sunucuya ulaştığı için bu durumda da **iletildi** sayılır. **Güncelleme (25 Aralık 2026):** Emir KVKK riskini azaltmak için ses dosyasını hiç diske yazmıyor, tüm işlem RAM'de yapılıyor — bu yüzden çeviri başarısız olursa **yeniden deneme yoktur**, ses RAM'den atılır.
 4. **Son POST başarılıysa** (`200` ya da `201`) ekrana `mesaj-iletildi` gönder, ses dosyasını sil (çeviri başarılıysa). **Herhangi bir POST başarısızsa** `mesaj-hatasi` gönder.
 
 ---
@@ -119,6 +119,6 @@ curl -H "X-Api-Key: gelistirme-anahtari" -H "Content-Type: application/json" ^
 1. WebSocket adresi/portu (`ws://localhost:8765` uygun mu?).
 2. ~~Şu an hiçbir etkinlik yokken ne bildirilecek?~~ **Karar: `musait`.**
 3. ~~Kayıt butonu nasıl çalışacak?~~ **Karar: bas-bitir, en fazla 60 sn.**
-4. ~~Whisper nerede çalışacak?~~ Çeviri **Vosk** ile yapılıyor, yeri (Pi'de mi?) Emir doğrulayacak.
+4. ~~Whisper nerede çalışacak?~~ Çeviri **Vosk** ile yapılıyor, **doğrudan Raspberry Pi 4 üzerinde** (Emir teyit etti). Ses dosyası hiç saklanmıyor, her şey RAM'de — bkz. 2-d'deki not.
 5. Yeni Chromium sürümleri, https sayfanın `ws://localhost`'a bağlanmasında "yerel ağ erişimi" izni isteyebilir. Pi'de gerçek denemede bakılmalı (kiosk açılırken izin verilebilir).
 6. **İşlem süresi:** VAD, gürültü azaltma ve çeviri 60 sn'lik kayıtta Pi 4'te ne kadar sürüyor? "İşleniyor" ekranının süresi ve "alındı"nın zamanlaması buna göre ayarlanır.
